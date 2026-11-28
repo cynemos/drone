@@ -35,7 +35,7 @@ python manage.py test
 ## Production on the home server
 
 ```sh
-git clone https://github.com/cynemos/drone.git /opt/cyneprod && cd /opt/cyneprod
+git clone https://github.com/cynemos/drone.git ~/apps/drone && cd ~/apps/drone
 cp .env.example .env    # set DJANGO_SECRET_KEY, POSTGRES_PASSWORD, host names, alerts
 mkdir -p data/media data/postgres && sudo chown 1000:1000 data/media
 docker compose up -d --build
@@ -53,7 +53,17 @@ Uploaded files (certificates, logs) are served by Django only to the logged-in u
 
 ### Backups
 
-`./backup.sh` dumps PostgreSQL and archives `data/media` into `backups/` (30 days kept). Add it to the host crontab and copy `backups/` off-site.
+On lambretta, `deploy/sauvegarde_drone.sh` is installed as `~/bin/sauvegarde_drone.sh` and runs from cron at 04:30:
+database dump, uploaded files, `.env` and nginx config, inventory and checksums; 7 days kept locally in
+`~/sauvegardes/auto-drone`, then copied and verified on the NAS (`/mnt/nas-sauvegardes/drone`, 30 days + monthly
+for 12 months). Failures and a Monday summary go to the ntfy channel in `~/.config/lambretta-alerte`
+(run `BILAN=1 ~/bin/sauvegarde_drone.sh` to test).
+
+`./backup.sh` is a simpler standalone alternative for other hosts (local `backups/` folder, 30 days).
+
+### Alerts
+
+`NTFY_URL=https://ntfy.sh/<channel>` in `.env` enables the daily alert digest sent by the `scheduler` container at `ALERT_HOUR`.
 
 ### Update
 
