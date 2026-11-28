@@ -8,7 +8,7 @@
 <div class="grid2">
   <form method="post" enctype="multipart/form-data" class="card hud" hx-boost="false">{% csrf_token %}
     <div class="section-title">Fichiers</div>
-    <input type="file" name="logs" multiple accept=".csv,.txt,.bbl,.bfl" class="dropzone-input" data-label="Dépose tes logs (CSV, .bbl) — 50 max">
+    <input type="file" name="logs" multiple accept=".csv,.txt,.bbl,.bfl" class="dropzone-input" data-label="Dépose tes logs (CSV, .bbl, .bfl, .txt) — 50 max">
     <div class="fields" style="margin-top:1rem">{% for field in form %}{% include "core/_field.html" %}{% endfor %}</div>
     <div class="form-actions"><div></div><button class="btn primary">{% icon "upload" 16 %} Importer</button></div>
   </form>
@@ -18,7 +18,7 @@
       <li><div><b>DJI</b> (Mavic, Mini, Air, Avata, FPV) : export CSV depuis <a href="https://airdata.com" target="_blank" rel="noopener">AirData</a> ou <a href="https://www.phantomhelp.com/logviewer/" target="_blank" rel="noopener">DJI Flight Log Viewer</a>.<br><small class="muted">Les .txt DJI sont chiffrés par DJI : non lisibles directement.</small></div></li>
       <li><div><b>Litchi</b> : export CSV.</div></li>
       <li><div><b>EdgeTX / OpenTX</b> : logs CSV de la radio (carte SD, dossier LOGS) : durée, GPS, altitude.</div></li>
-      <li><div><b>Betaflight / INAV</b> : CSV exporté par Blackbox Explorer (durée, GPS) ou .bbl brut (date seule, durée à indiquer).</div></li>
+      <li><div><b>Betaflight / INAV</b> : blackbox brute (.bbl, .bfl, .TXT de carte SD, y compris <code>btfl_all.bbl</code>) : un vol par session armée, durée réelle lue dans le log ; les sessions de moins de 10 s (armement au banc) sont ignorées. Sans horloge sur le contrôleur, indique la date des vols. CSV de Blackbox Explorer aussi accepté (durée, GPS).</div></li>
     </ul>
     <p class="muted small">Date, durée, point de décollage, hauteur et éloignement max sont extraits. Un même fichier n'est jamais importé deux fois. Le log est joint au vol.</p>
   </section>
@@ -30,9 +30,10 @@
     <tbody>{% for x in results %}<tr>
       <td class="mono">{{ x.name }}</td>
       {% if x.error %}<td colspan="5" class="danger">{{ x.error }}</td>
+      {% elif x.skipped %}<td colspan="5" class="muted">Session de moins de 10 s ignorée (armement au banc)</td>
       {% elif x.dup %}<td colspan="5" class="muted">Déjà importé : <a href="{% url 'ops:flight_edit' x.flight.pk %}">{{ x.flight }}</a></td>
       {% else %}<td><a href="{% url 'ops:flight_edit' x.flight.pk %}">{{ x.flight.date|date:"d/m/Y H:i" }}</a></td>
-        <td class="right mono">{{ x.flight.duration_min }} min</td><td class="right mono">{{ x.r.max_height_m|default:"—" }} m</td>
+        <td class="right mono">{{ x.flight.duration_min }} min{% if x.r.seconds %} <small class="muted">({{ x.r.seconds }} s)</small>{% endif %}</td><td class="right mono">{{ x.r.max_height_m|default:"—" }} m</td>
         <td class="right mono">{{ x.r.max_distance_m|default:"—" }} m</td><td>{{ x.r.source }}</td>{% endif %}
     </tr>{% endfor %}</tbody>
   </table></div>

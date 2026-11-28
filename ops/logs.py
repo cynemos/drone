@@ -1,5 +1,5 @@
 """Flight log import: CSV exports of DJI logs (AirData, Phantomhelp / DJI Flight Log Viewer, Litchi), EdgeTX / OpenTX
-radio logs, Betaflight / INAV blackbox (decoded CSV, or raw .bbl header for the date only).
+radio logs, Betaflight / INAV blackbox (decoded CSV, or raw .bbl / .bfl: one flight per armed session).
 
 Encrypted DJI .txt / .DAT files cannot be read without DJI's key: export them as CSV first (airdata.com or
 phantomhelp.com/LogViewer)."""
@@ -158,29 +158,115 @@ def parse_csv(text):
     raise LogError("format CSV non reconnu (AirData, DJI Flight Log Viewer, Litchi, EdgeTX, blackbox CSV)")
 
 
-def parse_bbl(data):
-    """Raw Betaflight blackbox: only the header is readable without decoding; gives the start date."""
-    head = data[:200_000].decode("latin-1", "ignore")
-    m = re.search(r"H Log start datetime:(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})", head)
-    if not m or m.group(1).startswith("0000"):
-        raise LogError("blackbox .bbl : pas de date dans l'en-tête (exporte en CSV avec Blackbox Explorer)")
-    start = timezone.make_aware(datetime.fromisoformat(m.group(1)), dt_timezone.utc)
-    return {"start": start, "duration_min": None, "seconds": None, "latitude": None, "longitude": None,
-            "max_height_m": None, "max_distance_m": None, "source": "Blackbox (.bbl, durée à saisir)"}
+BB_MAGIC = b"H Product:Blackbox flight data recorder"
+BB_MARKERS = b"PIESGH"  # frame types that may follow an intra frame
+BB_MIN_SECONDS = 10  # shorter sessions are bench arms, not flights
 
 
-def parse(name, data):
-    """(result dict, sha256). Raises LogError with a human message."""
-    digest = hashlib.sha256(data).hexdigest()
+def _vb(buf, i):
+    """Blackbox unsigned variable-byte integer: (value, next index) or None."""
+    v = shift = 0
+    for _ in range(5):
+        if i >= len(buf):
+            return None
+        b = buf[i]
+        i += 1
+        v |= (b & 0x7F) << shift
+        if b < 0x80:
+            return v, i
+        shift += 7
+    return None
+
+
+def _bb_header(seg, name):
+    m = re.search(rb"^H " + re.escape(name.encode()) + rb":([^\n]*)$", seg[:60_000], re.M)
+    return m.group(1).decode("latin-1").strip() if m else None
+
+
+def _bb_seconds(seg):
+    """Session length from the intra (I) frames of a raw Betaflight / INAV log.
+
+    I frames store loopIteration and time (µs) as their first fields with no predictor; with the usual
+    variable-byte encodings (0, 1, 3) every field can be skipped, and a real frame is followed by another
+    frame marker. The longest chain of increasing (iteration, time) pairs gives the duration."""
+    enc = [int(x) for x in (_bb_header(seg, "Field I encoding") or "").split(",") if x.strip().isdigit()]
+    if len(enc) < 2 or any(e not in (0, 1, 3) for e in enc):
+        return None
+    interval = int(_bb_header(seg, "I interval") or 0) or 1
+    last = seg.rfind(b"\nH ", 0, 200_000)
+    i = seg.find(b"\n", last + 1) + 1 if last >= 0 else 0
+    chain = []
+    pos = seg.find(b"I", i)
+    while pos != -1:
+        j, vals = pos + 1, []
+        for _ in enc:
+            r = _vb(seg, j)
+            if r is None:
+                break
+            vals.append(r[0])
+            j = r[1]
+        if len(vals) == len(enc) and j < len(seg) and seg[j] in BB_MARKERS and vals[0] % interval == 0:
+            it, t = vals[0], vals[1]
+            if not chain or (it > chain[-1][0] and 0 < t - chain[-1][1] < 10_000_000):
+                chain.append((it, t))
+        pos = seg.find(b"I", pos + 1)
+    return (chain[-1][1] - chain[0][1]) / 1e6 if len(chain) > 1 else None
+
+
+def segments(data):
+    """Armed sessions of a raw blackbox file, each with its own header."""
+    return [BB_MAGIC + part for part in data.split(BB_MAGIC) if part.strip()]
+
+
+def segment(data, index):
+    return segments(data)[index]
+
+
+def parse_blackbox(data):
+    """Raw Betaflight / INAV blackbox (.bbl, .bfl, SD-card .TXT): one entry per armed session.
+
+    Returns a list of (result, sha256 of the session) ; result is None for sessions too short to be flights.
+    The start date comes from the header when the flight controller has a clock, else it is None."""
+    out = []
+    for seg in segments(data):
+        digest = hashlib.sha256(seg).hexdigest()
+        seconds = _bb_seconds(seg)
+        if seconds is not None and seconds < BB_MIN_SECONDS:
+            out.append((None, digest))
+            continue
+        start = None
+        m = re.search(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})", _bb_header(seg, "Log start datetime") or "")
+        if m and not m.group(1).startswith("0000"):
+            start = timezone.make_aware(datetime.fromisoformat(m.group(1)), dt_timezone.utc)
+        fw = (_bb_header(seg, "Firmware revision") or "Blackbox").split(" (")[0]
+        out.append(({"start": start, "duration_min": max(1, round(seconds / 60)) if seconds else None,
+                     "seconds": round(seconds) if seconds else None, "latitude": None, "longitude": None,
+                     "max_height_m": None, "max_distance_m": None, "source": f"Blackbox {fw}"}, digest))
+    if not out:
+        raise LogError("blackbox vide")
+    return out
+
+
+def parse_all(name, data):
+    """List of (result, sha256) for one uploaded file; result None = session skipped (too short).
+
+    Raises LogError with a human message."""
+    if data[:4096].find(BB_MAGIC) != -1:
+        return parse_blackbox(data)
     low = name.lower()
     if low.endswith((".bbl", ".bfl")):
-        return parse_bbl(data), digest
+        raise LogError("fichier blackbox illisible (en-tête absent)")
     if low.endswith((".txt", ".dat")) and not data[:200].decode("latin-1", "ignore").count(","):
         raise LogError("log DJI chiffré : exporte-le en CSV via airdata.com ou phantomhelp.com/LogViewer")
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         text = data.decode("latin-1")
-    return parse_csv(text), digest
+    return [(parse_csv(text), hashlib.sha256(data).hexdigest())]
+
+
+def parse(name, data):
+    """First entry of parse_all (single-flight files)."""
+    return parse_all(name, data)[0]
 
 

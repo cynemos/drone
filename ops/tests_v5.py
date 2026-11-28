@@ -28,6 +28,7 @@ EDGETX = """Date,Time,1RSS(dB),RQly(%),GPS,Alt(m),TxBat(V)
 2026-05-03,14:00:00.000,-60,100,43.600000 3.880000,10,7.9
 2026-05-03,14:04:30.000,-70,98,43.600900 3.880000,60,7.8
 """
+BBL_HEADER_ONLY = b"H Product:Blackbox flight data recorder\nH Log start datetime:2026-05-04T09:10:11.000+00:00\n"
 BLACKBOX = """loopIteration,time (us),axisP[0]
 0,1000000,1
 1,181000000,2
@@ -60,7 +61,7 @@ class FieldOpsTests(TestCase):
         self.ac = Aircraft.objects.create(name="Avata", kind="fpv_rtf", max_wind_kmh=30)
 
     def test_log_import_dedupe_and_default_duration(self):
-        files = [SimpleUploadedFile("a.csv", AIRDATA.encode()), SimpleUploadedFile("b.bbl", b"H Log start datetime:2026-05-04T09:10:11.000+00:00\n")]
+        files = [SimpleUploadedFile("a.csv", AIRDATA.encode()), SimpleUploadedFile("b.bbl", BBL_HEADER_ONLY)]
         r = self.client.post(reverse("ops:log_import"), {"logs": files, "aircraft": self.ac.pk, "category": "A3", "purpose": "training"})
         self.assertContains(r, "durée absente")
         self.assertEqual(Flight.objects.count(), 1)
@@ -68,7 +69,7 @@ class FieldOpsTests(TestCase):
         self.assertEqual((f.duration_min, f.max_height_m), (8, 50))
         self.assertTrue(f.log_file)
         self.client.post(reverse("ops:log_import"), {"logs": [SimpleUploadedFile("a2.csv", AIRDATA.encode()),
-                                                              SimpleUploadedFile("b.bbl", b"H Log start datetime:2026-05-04T09:10:11.000+00:00\n")],
+                                                              SimpleUploadedFile("b.bbl", BBL_HEADER_ONLY)],
                                                      "aircraft": self.ac.pk, "category": "A3", "purpose": "training",
                                                      "default_minutes": 6})
         self.assertEqual(Flight.objects.count(), 2)  # AirData file deduplicated, .bbl created with 6 min

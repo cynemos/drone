@@ -1,7 +1,8 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django import forms
 from django.contrib import messages
+from django.core.files.base import ContentFile
 from django.db.models import Count, Max, Sum
 from django.shortcuts import render
 from django.utils.html import format_html
@@ -31,8 +32,12 @@ class LogImportForm(forms.Form):
     purpose = forms.ChoiceField(choices=Flight.Purpose.choices, initial=Flight.Purpose.TRAINING, label="Nature")
     location = forms.CharField(max_length=200, required=False, label="Lieu",
                                help_text="Vide = coordonnées GPS du décollage si présentes dans le log.")
+    log_date = forms.DateField(required=False, label="Date des vols si absente du log",
+                               widget=forms.DateInput(attrs={"type": "date"}),
+                               help_text="Blackbox sans horloge (date 0000-01-01) : les sessions sont placées ce jour-là, "
+                                         "à la suite, à partir de 12 h.")
     default_minutes = forms.IntegerField(min_value=1, required=False, label="Durée si absente du log (min)",
-                                         help_text="Utile pour les .bbl bruts, dont la durée n'est pas lisible.")
+                                         help_text="Seulement si la durée n'a pas pu être lue.")
 
 
 def log_import(request):
@@ -43,31 +48,54 @@ def log_import(request):
         if not files:
             messages.error(request, "Ajoute au moins un fichier de log.")
         cd = form.cleaned_data
+        clock = None  # next start time for blackbox sessions without a date
         for f in files:
             data = f.read()
             try:
-                r, digest = logs.parse(f.name, data)
+                entries = logs.parse_all(f.name, data)
             except logs.LogError as e:
                 results.append({"name": f.name, "error": str(e)})
                 continue
-            dup = Flight.objects.filter(log_hash=digest).first()
-            if dup:
-                results.append({"name": f.name, "flight": dup, "dup": True})
-                continue
-            minutes = r["duration_min"] or cd["default_minutes"]
-            if not minutes:
-                results.append({"name": f.name, "error": "durée absente du log : renseigne « durée si absente »"})
-                continue
-            loc = cd["location"] or (f"GPS {r['latitude']:.5f}, {r['longitude']:.5f}" if r["latitude"] else f"Import {r['source']}")
-            f.seek(0)
-            flight = Flight(date=r["start"] or timezone.now(), aircraft=cd["aircraft"], duration_min=minutes,
-                            location=loc[:200], latitude=r["latitude"], longitude=r["longitude"], category=cd["category"],
-                            purpose=cd["purpose"], max_height_m=r["max_height_m"], max_distance_m=r["max_distance_m"],
-                            log_hash=digest, notes=f"Importé depuis {f.name} ({r['source']})." + (
-                                "" if r["start"] else " Date du log absente : date d'import utilisée, à corriger."))
-            flight.log_file.save(f.name, f, save=False)
-            flight.save()
-            results.append({"name": f.name, "flight": flight, "r": r})
+            multi = len(entries) > 1
+            for n, (r, digest) in enumerate(entries, 1):
+                label = f"{f.name} · session {n}" if multi else f.name
+                if r is None:
+                    results.append({"name": label, "skipped": True})
+                    continue
+                dup = Flight.objects.filter(log_hash=digest).first()
+                if dup:
+                    results.append({"name": label, "flight": dup, "dup": True})
+                    continue
+                minutes = r["duration_min"] or cd["default_minutes"]
+                if not minutes:
+                    results.append({"name": label, "error": "durée absente du log : renseigne « durée si absente »"})
+                    continue
+                start, note = r["start"], ""
+                if start is None and r["source"].startswith("Blackbox"):
+                    if not cd["log_date"]:
+                        results.append({"name": label, "error": "pas de date dans le log (contrôleur sans horloge) : "
+                                                                "renseigne « date des vols si absente »"})
+                        continue
+                    if clock is None or clock.date() != cd["log_date"]:
+                        clock = timezone.make_aware(datetime.combine(cd["log_date"], time(12, 0)))
+                    start, note = clock, " Heure estimée (log sans horloge)."
+                    clock = clock + timedelta(seconds=(r["seconds"] or minutes * 60) + 60)
+                elif start is None:
+                    note = " Date du log absente : date d'import utilisée, à corriger."
+                loc = cd["location"] or (f"GPS {r['latitude']:.5f}, {r['longitude']:.5f}" if r["latitude"] else f"Import {r['source']}")
+                flight = Flight(date=start or timezone.now(), aircraft=cd["aircraft"], duration_min=minutes,
+                                location=loc[:200], latitude=r["latitude"], longitude=r["longitude"], category=cd["category"],
+                                purpose=cd["purpose"], max_height_m=r["max_height_m"], max_distance_m=r["max_distance_m"],
+                                log_hash=digest, notes=f"Importé depuis {label} ({r['source']}"
+                                + (f", {r['seconds']} s" if r.get("seconds") else "") + ")." + note)
+                if not multi:
+                    f.seek(0)
+                    flight.log_file.save(f.name, f, save=False)
+                else:
+                    seg_name = f"{f.name.rsplit('.', 1)[0]}_s{n}.bbl"
+                    flight.log_file.save(seg_name, ContentFile(logs.segment(data, n - 1)), save=False)
+                flight.save()
+                results.append({"name": label, "flight": flight, "r": r})
         created = sum(1 for x in results if x.get("flight") and not x.get("dup"))
         if created:
             messages.success(request, f"{created} vol(s) ajouté(s) au carnet.")

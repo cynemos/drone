@@ -7,7 +7,7 @@ au ciné) : drones DJI stabilisés, FPV et FPV « DIY ». En ligne sur https://d
 
 « Moteur ! » : l'ordre de tournage au cinéma… et ce qui fait tourner les hélices.
 
-Version actuelle : **5.1.0** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
+Version actuelle : **5.2.0** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
 
 En bref, l'appli couvre toute l'activité :
 
@@ -156,9 +156,13 @@ L'émission est bloquée si le SIRET manque dans le profil exploitant ou si une 
 ### Vol et réglementation (V5)
 
 - **Import des logs de vol** (menu *Importer des logs*) : CSV AirData, DJI Flight Log Viewer (Phantomhelp),
-  Litchi, logs EdgeTX / OpenTX de la radio, blackbox Betaflight / INAV (CSV, ou .bbl brut pour la date). Date,
+  Litchi, logs EdgeTX / OpenTX de la radio, blackbox Betaflight / INAV (CSV, ou brute). Date,
   durée, point de décollage, hauteur et éloignement max sont extraits, le fichier est joint au vol, un même log
   n'est jamais importé deux fois. Les .txt DJI chiffrés doivent d'abord être convertis en CSV.
+  Blackbox brute (`.bbl`, `.bfl`, `.TXT` de carte SD, y compris `btfl_all.bbl` de la mémoire flash) : un vol par
+  session armée, durée réelle lue dans les trames du log, sessions de moins de 10 s (armement au banc) ignorées,
+  chaque session dédoublonnée même si elle revient dans un autre fichier. Si le contrôleur n'a pas d'horloge
+  (date `0000-01-01`), indiquer la date des vols : les sessions sont placées à la suite à partir de 12 h.
 - **Récence pilote** : vols et heures des 90 derniers jours par catégorie (A1/A3, A2, STS) et par type
   d'aéronef ; alerte si un titre est détenu sans vol récent dans sa catégorie (bonne pratique, pas une obligation
   en Ouverte).
