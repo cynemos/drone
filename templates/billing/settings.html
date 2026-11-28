@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Paramètres micro-entreprise{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "wrench" 14 %} facturation</div><h1>Paramètres micro-entreprise</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'compliance:profile' %}">{% icon "user" 16 %} Profil exploitant (SIRET, adresse)</a>
+    <a class="btn ghost" href="{% url 'billing:compta' %}">← Compta</a></div>
+</div>
+<form method="post">{% csrf_token %}
+  {% for title, fields in sets %}
+  <section class="card"><div class="section-title">{{ title }}</div>
+    <div class="fields">{% for field in fields %}{% include "core/_field.html" %}{% endfor %}</div></section>
+  {% endfor %}
+  <div class="form-actions"><div></div><button class="btn primary" type="submit">{% icon "check" 16 %} Enregistrer</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Compta micro {{ s.year }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "dashboard" 14 %} micro-entreprise · BNC</div><h1>Compta {{ s.year }}</h1></div>
+  <div class="actions">
+    <form method="get" class="status-row"><select name="annee" onchange="this.form.requestSubmit()">{% for y in years %}<option value="{{ y }}" {% if y == s.year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></form>
+    <a class="btn ghost" href="{% url 'billing:recettes_csv' %}?annee={{ s.year }}" hx-boost="false">{% icon "download" 16 %} Livre des recettes (CSV)</a>
+    <a class="btn ghost" href="{% url 'billing:settings' %}">{% icon "wrench" 16 %} Paramètres</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi accent"><div class="label">CA encaissé</div><div class="value">{{ s.ca|floatformat:2 }} <small>€</small></div><div class="foot">base des déclarations URSSAF</div></div>
+  <div class="kpi"><div class="label">Cotisations estimées</div><div class="value">{{ s.contributions|floatformat:2 }} <small>€</small></div><div class="foot">{{ s.settings.social_rate }} % + CFP {{ s.settings.cfp_rate }} %{% if s.settings.vl %} + VL {{ s.settings.vl_rate }} %{% endif %}</div></div>
+  <div class="kpi"><div class="label">Reste après cotisations</div><div class="value">{{ s.net|floatformat:2 }} <small>€</small></div><div class="foot">avant frais réels et impôt</div></div>
+  <div class="kpi"><div class="label">À encaisser</div><div class="value">{{ s.outstanding|floatformat:2 }} <small>€</small></div><div class="foot">{{ s.overdue|length }} facture{{ s.overdue|length|pluralize }} en retard</div></div>
+</div>
+
+<div class="grid2">
+  <section class="card hud">
+    <div class="section-title">Seuils {{ s.year }}</div>
+    <div class="threshold">
+      <div class="gauge {% if s.ceiling_pct >= 100 %}danger{% elif s.ceiling_pct >= 80 %}warn{% else %}ok{% endif %}" style="--p:{{ s.ceiling_pct|floatformat:0 }}"><span>{{ s.ceiling_pct|floatformat:0 }}%</span></div>
+      <div><b>Plafond micro</b> : {{ s.ca|floatformat:0 }} / {{ s.ceiling|floatformat:0 }} €<br>
+        <small class="muted">Dépassé deux années de suite : sortie du régime micro.</small></div>
+    </div>
+    <div class="threshold">
+      <div class="gauge {% if s.vat_state == 'danger' %}danger{% elif s.vat_state == 'warning' %}warn{% else %}ok{% endif %}" style="--p:{{ s.vat_pct|floatformat:0 }}"><span>{{ s.vat_pct|floatformat:0 }}%</span></div>
+      <div><b>Franchise de TVA</b> : seuil {{ s.vat|floatformat:0 }} €, majoré {{ s.vat_major|floatformat:0 }} €<br>
+        <small class="muted">{% if s.vat_state == 'danger' %}Seuil majoré dépassé : TVA due dès le dépassement, factures avec TVA.{% elif s.vat_state == 'warning' %}Seuil dépassé : TVA due à partir du 1er janvier suivant (ou si seuil majoré atteint).{% else %}Mention « TVA non applicable, art. 293 B du CGI » sur les factures.{% endif %}</small></div>
+    </div>
+    <p class="muted small">Seuils et taux réglables dans les paramètres (valeurs 2026 par défaut, à vérifier chaque année sur urssaf.fr). Année de création : seuils proratisés.</p>
+  </section>
+  <section class="card">
+    <div class="section-title">Encaissements par mois</div>
+    <div class="months">{% for m in s.monthly %}
+      <div class="month" title="{{ m.label }} : {{ m.ca|floatformat:2 }} €"><div class="col"><i style="height:{{ m.pct|floatformat:0 }}%"></i></div><small>{{ m.label }}</small></div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="section-title">Déclarations URSSAF ({{ s.settings.get_frequency_display|lower }}) — CA à déclarer = encaissements de la période</div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Période</th><th>Du</th><th>Au</th><th>À déclarer avant</th><th class="right">CA encaissé</th><th class="right">Taux</th><th class="right">Cotisations estimées</th></tr></thead>
+    <tbody>{% for d in s.declarations %}<tr {% if s.next_declaration == d %}class="highlight"{% endif %}>
+      <td><b>{{ d.label }}</b></td><td>{{ d.start|date:"d/m/Y" }}</td><td>{{ d.end|date:"d/m/Y" }}</td><td>{{ d.deadline|date:"d/m/Y" }}</td>
+      <td class="right mono">{{ d.ca|floatformat:2 }} €</td><td class="right mono">{{ d.rate|floatformat:2 }} %</td><td class="right mono">{{ d.due|floatformat:2 }} €</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">Estimation : le montant exact est calculé par l'URSSAF lors de ta déclaration sur autoentrepreneur.urssaf.fr.</p>
+</section>
+
+<section class="card">
+  <div class="section-title">Livre des recettes {{ s.year }}</div>
+  {% if payments %}
+  <div class="tablewrap"><table>
+    <thead><tr><th>Encaissé le</th><th>Facture</th><th>Client</th><th>Nature</th><th>Mode</th><th class="right">Montant</th></tr></thead>
+    <tbody>{% for p in payments %}<tr><td>{{ p.date|date:"d/m/Y" }}</td><td><a class="mono" href="{{ p.invoice.get_absolute_url }}">{{ p.invoice.number }}</a></td>
+      <td>{{ p.invoice.client }}</td><td>{{ p.invoice.subject }}</td><td>{{ p.get_method_display }}</td><td class="right mono">{{ p.amount|floatformat:2 }} €</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Aucun encaissement en {{ s.year }}. Enregistre les paiements depuis chaque facture émise.</p>{% endif %}
+</section>
+{% endblock %}

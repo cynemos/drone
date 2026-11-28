@@ -102,7 +102,7 @@ def smart_import(request):
 ProfileForm = modelform_factory(OperatorProfile, exclude=[], formfield_callback=formfield_callback)
 PROFILE_SETS = [
     ("Identité", ["trade_name", "legal_name", "pilot_name"]),
-    ("Entreprise", ["siret", "siren", "naf", "activity_start"]),
+    ("Entreprise", ["siret", "siren", "naf", "activity_description", "activity_start", "activity_end"]),
     ("Exploitant UAS (AlphaTango)", ["operator_number", "operator_registered_on", "operator_expires_on", "sts_declaration"]),
     ("Coordonnées", ["address", "phone", "email", "website"]),
 ]

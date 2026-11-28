@@ -1,0 +1,1 @@
+<span class="pill {% if st == 'draft' %}m-draft{% elif st == 'sent' or st == 'issued' %}warn{% elif st == 'accepted' or st == 'paid' or st == 'invoiced' %}ok{% elif st == 'refused' %}danger{% else %}retired{% endif %}">{{ label }}</span>

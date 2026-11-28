@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}{{ object.get_kind_display }} {{ object.number|default:"brouillon" }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "file" 14 %} {{ object.get_kind_display|lower }} · {{ object.client }}</div>
+    <h1>{{ object.number|default:"Brouillon" }} <small class="muted">{{ object.subject }}</small></h1>
+    {% include "billing/_pill.html" with st=object.status label=object.get_status_display %}
+    {% if object.overdue %}<span class="pill danger">En retard</span>{% endif %}</div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'billing:pdf' 'facture' object.pk %}?dl=1" hx-boost="false">{% icon "download" 16 %} PDF{% if object.pdf %} Factur-X{% endif %}</a>
+    {% if object.is_draft %}
+      <a class="btn" href="{% url 'billing:invoice_edit' object.pk %}">{% icon "edit" 16 %} Modifier</a>
+      <form method="post" action="{% url 'billing:invoice_issue' object.pk %}" onsubmit="return confirm('Émettre : le numéro devient définitif et la facture ne sera plus modifiable. Continuer ?')">{% csrf_token %}
+        <button class="btn primary">{% icon "check" 16 %} Émettre</button></form>
+    {% elif object.kind == 'invoice' and object.status != 'cancelled' %}
+      <form method="post" action="{% url 'billing:invoice_credit' object.pk %}">{% csrf_token %}<button class="btn ghost">Faire un avoir</button></form>
+    {% endif %}
+  </div>
+</div>
+{% if object.is_draft and not profile_ok %}<div class="flash warning">SIRET manquant : <a href="{% url 'compliance:profile' %}">complète le profil exploitant</a> avant d'émettre.</div>{% endif %}
+{% if object.is_draft and not settings.iban %}<div class="flash info">Pas d'IBAN dans les <a href="{% url 'billing:settings' %}">paramètres</a> : la facture n'indiquera pas de coordonnées bancaires.</div>{% endif %}
+<div class="kpis">
+  <div class="kpi accent"><div class="label">{% if object.kind == 'credit' %}Avoir{% else %}Net à payer{% endif %}</div><div class="value">{{ object.total|floatformat:2 }} <small>€</small></div><div class="foot">TVA non applicable, art. 293 B</div></div>
+  <div class="kpi"><div class="label">Encaissé</div><div class="value">{{ object.paid_amount|floatformat:2 }} <small>€</small></div><div class="foot">reste {{ object.balance|floatformat:2 }} €</div></div>
+  <div class="kpi"><div class="label">Émission</div><div class="value">{{ object.date|date:"d/m/Y" }}</div><div class="foot">prestation {{ object.service_date|date:"d/m/Y"|default:"—" }}</div></div>
+  <div class="kpi"><div class="label">Échéance</div><div class="value">{{ object.due_date|date:"d/m/Y"|default:"—" }}</div><div class="foot">{% if object.quote %}devis <a href="{{ object.quote.get_absolute_url }}">{{ object.quote.number }}</a>{% endif %}{% if object.credited %}sur <a href="{{ object.credited.get_absolute_url }}">{{ object.credited.number }}</a>{% endif %}</div></div>
+</div>
+<div class="grid2 piece-grid">
+  <div>
+    <section class="card"><div class="section-title">Lignes</div>{% include "billing/_lines_view.html" with piece=object %}
+      {% if object.notes %}<p class="notes">{{ object.notes|linebreaksbr }}</p>{% endif %}
+      {% for cn in object.credit_notes.all %}<p><a href="{{ cn.get_absolute_url }}">{% icon "file" 14 %} {{ cn }}</a></p>{% endfor %}
+      {% if object.is_draft %}<form method="post" action="{% url 'billing:invoice_delete' object.pk %}" onsubmit="return confirm('Supprimer ce brouillon ?')">{% csrf_token %}
+        <button class="btn danger small">{% icon "trash" 14 %} Supprimer le brouillon</button></form>{% endif %}
+    </section>
+    {% if not object.is_draft %}
+    <section class="card"><div class="section-title">{% if object.kind == 'credit' %}Remboursements{% else %}Encaissements{% endif %} · livre des recettes</div>
+      <ul class="list-rows">{% for p in object.payments.all %}
+        <li><span class="led active"></span><div><b class="mono">{{ p.amount|floatformat:2 }} €</b> · {{ p.get_method_display }}<br><small class="muted">{{ p.date|date:"d/m/Y" }} {{ p.reference }}</small></div>
+          <form class="end" method="post" action="{% url 'billing:payment_delete' p.pk %}" onsubmit="return confirm('Supprimer cet encaissement ?')">{% csrf_token %}<button class="iconbtn" title="Supprimer">{% icon "trash" 15 %}</button></form></li>
+      {% empty %}<li class="muted">Rien d'encaissé.</li>{% endfor %}</ul>
+      {% if object.balance != 0 %}
+      <form method="post" action="{% url 'billing:payment_add' object.pk %}" class="taskform">{% csrf_token %}
+        <div class="fields">{% for field in payment_form %}{% include "core/_field.html" %}{% endfor %}</div>
+        <button class="btn primary small">{% icon "plus" 14 %} Enregistrer l'encaissement</button></form>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+  <section class="card"><iframe class="viewer" src="{% url 'billing:pdf' 'facture' object.pk %}" title="Aperçu PDF"></iframe>
+    {% if object.pdf %}<p class="muted small">PDF/A-3 Factur-X (profil EN 16931) archivé à l'émission, avec le fichier factur-x.xml intégré : à déposer tel quel sur ta plateforme agréée.</p>{% endif %}</section>
+</div>
+{% endblock %}

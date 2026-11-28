@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "ops",
     "compliance",
     "missions",
+    "billing",
 ]
 
 MIDDLEWARE = [

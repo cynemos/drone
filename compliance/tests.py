@@ -235,3 +235,65 @@ class UploadTests(TestCase):
         self.assertEqual(r.status_code, 200)
         op = OperatorProfile.get()
         self.assertEqual((op.siret, op.legal_name), ("12345678900011", "Jean DUPONT"))
+
+
+# Anonymised copy of an INPI Guichet unique "Synthèse de dépôt" (labels are printed twice, as in the real PDF)
+GUICHET_CESSATION = """GUICHET UNIQUE DES ENTREPRISES
+Synthèse de dépôtSynthèse de dépôt
+Résumé de votre formalitéRésumé de votre formalité
+Type de formalitéType de formalité : :  Cessation
+Date de dépôtDate de dépôt : :  28/11/2024
+N° identificationN° identification : :  123456789
+Code APECode APE : :  5912Z
+Numéro de liasseNuméro de liasse : :  J00100000001
+NomNom : :  DUPONT
+PrénomsPrénoms : :  Jean
+MailMail : :  jean@example.org
+Date de cessation totaleDate de cessation totale
+d'activitéd'activité : :  26/09/2024
+Date de naissanceDate de naissance : :  01/01/1980
+Numéro de sécurité socialeNuméro de sécurité sociale  : :  180017500000000
+Adresse de l'entrepriseAdresse de l'entreprise
+AdresseAdresse : :
+1 RUE DES DRONES
+75000 PARIS FRANCE
+SIRET de l'établissementSIRET de l'établissement : :  12345678900011
+Nom commercial/ NomNom commercial/ Nom
+d'exploitationd'exploitation : :  DRONEXEMPLE
+Date de début de l'activitéDate de début de l'activité  : :  01/01/2024
+Description détailléeDescription détaillée : :  Prise de vue drone
+"""
+
+
+class GuichetTests(TestCase):
+    def test_parse_cessation(self):
+        kind, d = extract.read(GUICHET_CESSATION)
+        self.assertEqual(kind, "guichet")
+        self.assertEqual((d["formality"], d["liasse"], d["siren"], d["siret"], d["naf"]),
+                         ("Cessation", "J00100000001", "123456789", "12345678900011", "5912Z"))
+        self.assertEqual((d["filed_on"], d["ceased_on"], d["activity_start"]),
+                         (date(2024, 11, 28), date(2024, 9, 26), date(2024, 1, 1)))
+        self.assertEqual((d["trade_name"], d["legal_name"]), ("DRONEXEMPLE", "Jean DUPONT"))
+        self.assertEqual(d["address"], "1 RUE DES DRONES\n75000 PARIS FRANCE")
+        self.assertNotIn("180017500000000", str(d))
+        self.assertNotIn("1980", str(d))
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_import_cessation_sets_alert_not_profile(self):
+        from core.alerts import collect_alerts
+
+        self.client.force_login(User.objects.create_user("p", password="x" * 14))
+        pdf = SimpleUploadedFile("s.pdf", make_pdf(GUICHET_CESSATION), content_type="application/pdf")
+        self.client.post(reverse("compliance:import"), {"pdfs": [pdf]})
+        op = OperatorProfile.get()
+        self.assertEqual(op.activity_end, date(2024, 9, 26))
+        self.assertEqual(op.siret, "")  # a closure never fills the profile
+        doc = Document.objects.get()
+        self.assertEqual((doc.category, doc.reference, doc.issued_on), ("company", "J00100000001", date(2024, 11, 28)))
+        self.assertIn("cessée le 26/09/2024", " ".join(a["message"] for a in collect_alerts()))
+        creation = GUICHET_CESSATION.replace(": :  Cessation", ": :  Création").replace("01/01/2024", "01/03/2025")
+        pdf = SimpleUploadedFile("c.pdf", make_pdf(creation.replace("J00100000001", "J00100000002")), content_type="application/pdf")
+        self.client.post(reverse("compliance:import"), {"pdfs": [pdf]})
+        op.refresh_from_db()
+        self.assertIsNone(op.activity_end)
+        self.assertEqual(op.siret, "12345678900011")

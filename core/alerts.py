@@ -4,7 +4,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 
-from compliance.models import Certificate, Document
+from compliance.models import Certificate, Document, OperatorProfile
 from fleet.models import Aircraft, Battery
 from missions.models import MissionTask
 from ops.models import MaintenancePlan
@@ -21,6 +21,12 @@ def _expiry(obj, label, url):
 
 def collect_alerts():
     alerts = []
+    op = OperatorProfile.objects.filter(pk=1).first()
+    if op and op.activity_end and op.activity_end <= timezone.localdate():
+        alerts.append({"level": "danger", "category": "Entreprise",
+                       "message": f"Activité déclarée cessée le {op.activity_end:%d/%m/%Y} (SIRET {op.siret or '?'}) : "
+                                  "vérifier l'immatriculation avant de facturer",
+                       "url": reverse("compliance:profile")})
     for c in Certificate.objects.exclude(expires_on=None):
         a = _expiry(c, str(c), reverse("compliance:certificate_edit", args=[c.pk]))
         if a:
@@ -83,5 +89,8 @@ def collect_alerts():
             alerts.append({"level": "warning", "category": "Mission",
                            "message": f"{t.mission.reference} : « {t.label} » avant le {t.due_date:%d/%m}", "url": url})
 
+    from billing.compta import alerts as billing_alerts
+
+    alerts += billing_alerts()
     alerts.sort(key=lambda a: (a["level"] != "danger", a["category"]))
     return alerts

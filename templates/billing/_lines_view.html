@@ -1,0 +1,8 @@
+<div class="tablewrap datatable"><table>
+  <thead><tr><th>Désignation</th><th class="right">Qté</th><th>Unité</th><th class="right">P.U.</th><th class="right">Montant</th></tr></thead>
+  <tbody>{% for ln in piece.lines.all %}<tr><td>{{ ln.description }}</td><td class="right mono">{{ ln.quantity|floatformat:"-2" }}</td>
+    <td>{{ ln.get_unit_display }}</td><td class="right mono">{{ ln.unit_price|floatformat:2 }} €</td><td class="right mono">{{ ln.total|floatformat:2 }} €</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">Aucune ligne.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="4" class="right">Total HT · <span class="muted small">TVA non applicable, art. 293 B du CGI</span></td>
+    <td class="right"><b class="big mono">{{ piece.total|floatformat:2 }} €</b></td></tr></tfoot>
+</table></div>

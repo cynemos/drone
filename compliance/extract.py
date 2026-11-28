@@ -26,6 +26,7 @@ OPERATOR_RE = re.compile(r"\bFRA[0-9a-z]{13}(?![0-9a-z])")  # EU operator n°: F
 PILOT_RE = re.compile(r"\bFRA-?RP-?\d{6,}\b", re.I)
 DATE_RE = r"(\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})"
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+LIASSE_RE = re.compile(r"\bJ\d{11}\b")
 PHONE_RE = re.compile(r"(?:\+33\s?|\b0)[1-9](?:[\s.]?\d{2}){4}\b")
 
 # English labels of DGAC bilingual PDFs, sometimes glued to the value ("…DUPONTName")
@@ -103,6 +104,8 @@ def add_years(d, n):
 
 def identify(text):
     f = fold(text)
+    if "guichet unique" in f and ("synthese de depot" in f or LIASSE_RE.search(text)):
+        return "guichet"
     if "extrait du registre des aeronefs" in f or ("registration no" in f and REG_RE.search(text)):
         return "aircraft_reg"
     if "releve de situation d'exploitant" in f or "operator statement of situation" in f:
@@ -245,11 +248,73 @@ def parse_certificate(text):
     return d if (d.get("kind") or d.get("number")) else {}
 
 
+def undouble(text):
+    """Guichet unique PDFs print every label twice ("NomNom : :  DUPONT"). Rebuild "Nom : DUPONT"."""
+    lines, out = text.splitlines(), []
+    dbl = re.compile(r"(.+?)\s*\1")
+    for i, ln in enumerate(lines):
+        ln = ln.strip()
+        if " : :" in ln:
+            left, _, right = ln.partition(" : :")
+            m = dbl.fullmatch(left.strip())
+            ln = f"{m.group(1) if m else left.strip()} : {right.strip()}".strip()
+        else:
+            m = dbl.fullmatch(ln)
+            if m:
+                ln = m.group(1)
+                if i + 1 < len(lines) and " : :" in lines[i + 1]:  # label wrapped over two lines
+                    left, _, right = lines[i + 1].strip().partition(" : :")
+                    m2 = dbl.fullmatch(left.strip())
+                    lines[i + 1] = f"{ln} {m2.group(1) if m2 else left.strip()} : :{right}"
+                    continue
+        out.append(ln)
+    return "\n".join(out)
+
+
+def parse_guichet(text):
+    """INPI Guichet unique "Synthèse de dépôt" (création, modification, cessation).
+    Social security number, birth data and nationality are ignored on purpose."""
+    t = normalize(undouble(text))
+    d = {}
+    m = LIASSE_RE.search(t)
+    if m:
+        d["liasse"] = m.group(0)
+    d["formality"] = field(t, [r"type de formalit[ée]"], r"([A-Za-zÀ-ÿ' -]+)")
+    d["filed_on"] = date_field(t, [r"date de d[ée]p[ôo]t"])
+    siren = field(t, [r"n° identification", r"siren"], r"(\d{9})\b")
+    if siren:
+        d["siren"] = siren
+    m = re.search(r"(?i)siret[^\n\d]*(\d{14})", t)
+    if m:
+        d["siret"] = m.group(1)
+    ape = field(t, [r"code ape"], r"(\d{4}[A-Z])\b")
+    if ape:
+        d["naf"] = ape
+    d["trade_name"] = field(t, [r"nom commercial[^:\n]*:"])
+    d["activity_start"] = date_field(t, [r"date de d[ée]but de l'activit[ée]"])
+    d["activity_description"] = field(t, [r"description d[ée]taill[ée]e"])[:250]
+    d["ceased_on"] = date_field(t, [r"date de cessation totale d'activit[ée]", r"date d'effet de la fermeture"])
+    last = field(t, [r"nom(?! commercial| du d)"], r"([A-ZÀ-Ü][A-ZÀ-Ü' -]+)\b")
+    first = field(t, [r"pr[ée]noms?(?! du d)"], r"([A-ZÀ-Ü][a-zà-ÿ'-]+(?: [A-ZÀ-Ü][a-zà-ÿ'-]+)*)")
+    if last or first:
+        d["legal_name"] = f"{first} {last.strip()}".strip()
+    m = re.search(r"(?im)^adresse de l'entreprise[^\n]*:\s*\n([^\n]+)\n([^\n]+)", t)
+    if m:
+        d["address"] = f"{m.group(1).strip()}\n{m.group(2).strip()}"
+    m = EMAIL_RE.search(t)
+    if m:
+        d["email"] = m.group(0)
+    m = PHONE_RE.search(t)
+    if m:
+        d["phone"] = m.group(0)
+    return {k: v for k, v in d.items() if v not in ("", None)}
+
+
 def read(text):
     """Identify and parse. Returns (doc_type, data)."""
     kind = identify(text)
     parser = {"aircraft_reg": parse_aircraft, "operator": parse_operator, "urssaf": parse_urssaf,
-              "certificate": parse_certificate}.get(kind)
+              "certificate": parse_certificate, "guichet": parse_guichet}.get(kind)
     return kind, (parser(text) if parser else {})
 
 
@@ -318,7 +383,8 @@ def apply_profile(data, overwrite=False):
               "naf": "code NAF", "activity_start": "début d'activité", "address": "adresse", "email": "e-mail",
               "operator_number": "n° exploitant UAS", "registered_on": "exploitant enregistré le",
               "expires_on": "exploitant valable jusqu'au", "trade_name": "nom commercial",
-              "sts_declaration": "déclaration STS"}
+              "sts_declaration": "déclaration STS", "phone": "téléphone",
+              "activity_description": "activité"}
     dst = {"registered_on": "operator_registered_on", "expires_on": "operator_expires_on"}
     filled = []
     for k, lab in labels.items():
@@ -383,6 +449,34 @@ def apply_document(doc, doc_type, data):
         doc.save()
         filled = apply_profile(data)
         msgs.append("Fiche URSSAF lue" + (" — profil complété : " + ", ".join(filled) if filled else "") + ".")
+    elif doc_type == "guichet":
+        if doc.category in ("", Document.Category.OTHER):
+            doc.category = Document.Category.COMPANY
+        kind = data.get("formality", "formalité")
+        if not doc.title or doc.title.lower().endswith(".pdf"):
+            doc.title = f"Guichet unique · {kind} · {data.get('liasse', '')}".strip(" ·")
+        doc.reference = doc.reference or data.get("liasse", "")
+        doc.issued_on = doc.issued_on or data.get("filed_on")
+        doc.save()
+        msgs.append(f"Synthèse Guichet unique lue : {kind}, déposée le {_fmt(data.get('filed_on')) or '?'}.")
+        op = _profile()
+        if "cessation" in fold(kind):
+            end = data.get("ceased_on") or data.get("filed_on")
+            if end and op.activity_end != end:
+                op.activity_end = end
+                op.save()
+            msgs.append(f"Cessation d'activité au {_fmt(end) or '?'} (SIRET {data.get('siret', '?')}) : enregistrée dans "
+                        "le profil, alerte activée. Le profil n'est pas complété depuis une formalité de cessation.")
+        else:
+            if op.activity_end and data.get("activity_start") and data["activity_start"] > op.activity_end:
+                op.activity_end = None  # new registration after a closure
+                op.save()
+                msgs.append("Immatriculation postérieure à la cessation : date de cessation effacée.")
+            keys = ["legal_name", "siren", "siret", "naf", "trade_name", "activity_start", "activity_description",
+                    "address", "email", "phone"]
+            filled = apply_profile({k: data[k] for k in keys if k in data})
+            if filled:
+                msgs.append("Profil exploitant complété : " + ", ".join(filled) + ".")
     else:
         doc.save()
     return msgs
@@ -435,7 +529,8 @@ def import_pdf(uploaded):
         cert.file = uploaded
         msgs = apply_certificate(cert, data, overwrite=not cert.pk)
         return cert, [f"« {uploaded.name} »"] + msgs
-    ref = data.get("registration_number") or data.get("operator_number") or data.get("siret") or ""
+    ref = (data.get("registration_number") or data.get("operator_number") or data.get("liasse")
+           or data.get("siret") or "")
     doc = (Document.objects.filter(reference=ref).exclude(reference="").first() if ref else None) or Document(category="other")
     doc.file = uploaded
     if doc.pk:

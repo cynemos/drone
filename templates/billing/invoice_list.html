@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Factures{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "file" 14 %} facturation · Factur-X</div><h1>Factures</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'billing:compta' %}">{% icon "dashboard" 16 %} Compta</a>
+    <a class="btn primary" href="{% url 'billing:invoice_create' %}">{% icon "plus" 16 %} Nouvelle facture</a></div>
+</div>
+<div class="kpis">
+  <div class="kpi accent"><div class="label">Encaissé {{ s.year }}</div><div class="value">{{ s.ca|floatformat:0 }} <small>€</small></div><div class="foot">{{ s.ceiling_pct|floatformat:0 }} % du plafond micro</div></div>
+  <div class="kpi"><div class="label">Facturé {{ s.year }}</div><div class="value">{{ s.invoiced|floatformat:0 }} <small>€</small></div><div class="foot">avoirs déduits</div></div>
+  <div class="kpi"><div class="label">À encaisser</div><div class="value">{{ s.outstanding|floatformat:0 }} <small>€</small></div><div class="foot">{{ s.overdue|length }} en retard</div></div>
+</div>
+<div class="toolbar">
+  <a class="btn small {% if not current %}primary{% else %}ghost{% endif %}" href="?">Toutes</a>
+  {% for val, lab in statuses %}<a class="btn small {% if current == val %}primary{% else %}ghost{% endif %}" href="?status={{ val }}">{{ lab }}</a>{% endfor %}
+  <span class="count">{{ objects|length }} pièce{{ objects|length|pluralize }}</span>
+</div>
+{% if objects %}
+<div class="tablewrap datatable"><table>
+  <thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Objet</th><th class="right">Montant</th><th class="right">Reste</th><th>Statut</th></tr></thead>
+  <tbody>{% for i in objects %}<tr>
+    <td><a href="{{ i.get_absolute_url }}" class="mono">{{ i.number|default:"brouillon" }}</a>{% if i.kind == 'credit' %} <span class="pill retired">avoir</span>{% endif %}</td>
+    <td>{{ i.date|date:"d/m/Y" }}</td><td>{{ i.client }}</td><td>{{ i.subject }}</td>
+    <td class="right mono">{% if i.kind == 'credit' %}−{% endif %}{{ i.total|floatformat:2 }} €</td>
+    <td class="right mono">{% if not i.is_draft and i.kind == 'invoice' %}{{ i.balance|floatformat:2 }} €{% endif %}</td>
+    <td>{% include "billing/_pill.html" with st=i.status label=i.get_status_display %}{% if i.overdue %} <span class="pill danger">retard</span>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="card empty">{% icon "file" 40 %}<p>Aucune facture. Crée un devis puis « Facturer », ou une facture directe.</p>
+  <a class="btn primary" href="{% url 'billing:invoice_create' %}">{% icon "plus" 16 %} Nouvelle facture</a></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Devis{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "file" 14 %} facturation</div><h1>Devis</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'billing:client_list' %}">{% icon "user" 16 %} Clients</a>
+    <a class="btn primary" href="{% url 'billing:quote_create' %}">{% icon "plus" 16 %} Nouveau devis</a></div>
+</div>
+<div class="toolbar">
+  <a class="btn small {% if not current %}primary{% else %}ghost{% endif %}" href="?">Tous</a>
+  {% for val, lab in statuses %}<a class="btn small {% if current == val %}primary{% else %}ghost{% endif %}" href="?status={{ val }}">{{ lab }}</a>{% endfor %}
+  <span class="count">{{ objects|length }} devis</span>
+</div>
+{% if objects %}
+<div class="tablewrap datatable"><table>
+  <thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Objet</th><th class="right">Montant</th><th>Statut</th></tr></thead>
+  <tbody>{% for q in objects %}<tr>
+    <td><a href="{{ q.get_absolute_url }}" class="mono">{{ q.number }}</a></td><td>{{ q.date|date:"d/m/Y" }}</td>
+    <td>{{ q.client }}</td><td>{{ q.subject }}</td><td class="right mono">{{ q.total|floatformat:2 }} €</td>
+    <td>{% include "billing/_pill.html" with st=q.status label=q.get_status_display %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="card empty">{% icon "file" 40 %}<p>Aucun devis.</p><a class="btn primary" href="{% url 'billing:quote_create' %}">{% icon "plus" 16 %} Nouveau devis</a></div>
+{% endif %}
+{% endblock %}

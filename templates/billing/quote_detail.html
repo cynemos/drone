@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Devis {{ object.number }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "file" 14 %} devis · {{ object.client }}</div>
+    <h1>{{ object.number }} <small class="muted">{{ object.subject }}</small></h1>
+    {% include "billing/_pill.html" with st=object.status label=object.get_status_display %}</div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'billing:pdf' 'devis' object.pk %}?dl=1" hx-boost="false">{% icon "download" 16 %} PDF</a>
+    <a class="btn" href="{% url 'billing:quote_edit' object.pk %}">{% icon "edit" 16 %} Modifier</a>
+    <form method="post" action="{% url 'billing:quote_duplicate' object.pk %}">{% csrf_token %}<button class="btn ghost">Dupliquer</button></form>
+    {% if object.status != 'invoiced' %}<form method="post" action="{% url 'billing:quote_to_invoice' object.pk %}">{% csrf_token %}
+      <button class="btn primary">{% icon "check" 16 %} Facturer</button></form>{% endif %}
+  </div>
+</div>
+<div class="kpis">
+  <div class="kpi accent"><div class="label">Montant</div><div class="value">{{ object.total|floatformat:2 }} <small>€</small></div><div class="foot">net, sans TVA</div></div>
+  <div class="kpi"><div class="label">Date</div><div class="value">{{ object.date|date:"d/m/Y" }}</div><div class="foot">valable jusqu'au {{ object.valid_until|date:"d/m/Y" }}</div></div>
+  <div class="kpi"><div class="label">Client</div><div class="value" style="font-size:1.3rem">{{ object.client }}</div><div class="foot">{{ object.client.get_kind_display }}</div></div>
+  <div class="kpi"><div class="label">Mission</div><div class="value" style="font-size:1.3rem">{% if object.mission %}<a href="{% url 'missions:mission_detail' object.mission.pk %}">{{ object.mission.reference }}</a>{% else %}—{% endif %}</div><div class="foot">{{ object.invoices.count }} facture(s)</div></div>
+</div>
+<section class="card">
+  <div class="section-title">Statut</div>
+  <form method="post" action="{% url 'billing:quote_status' object.pk %}" class="status-row">{% csrf_token %}
+    {% for val, lab in statuses %}<button class="btn small {% if object.status == val %}primary{% else %}ghost{% endif %}" name="status" value="{{ val }}">{{ lab }}</button>{% endfor %}
+  </form>
+</section>
+<div class="grid2 piece-grid">
+  <section class="card"><div class="section-title">Lignes</div>{% include "billing/_lines_view.html" with piece=object %}
+    {% if object.notes %}<p class="notes">{{ object.notes|linebreaksbr }}</p>{% endif %}
+    {% for inv in object.invoices.all %}<p><a href="{{ inv.get_absolute_url }}">{% icon "file" 14 %} {{ inv }}</a></p>{% endfor %}
+    <form method="post" action="{% url 'billing:quote_delete' object.pk %}" onsubmit="return confirm('Supprimer ce devis ?')">{% csrf_token %}
+      <button class="btn danger small">{% icon "trash" 14 %} Supprimer</button></form>
+  </section>
+  <section class="card"><iframe class="viewer" src="{% url 'billing:pdf' 'devis' object.pk %}" title="Aperçu PDF"></iframe></section>
+</div>
+{% endblock %}

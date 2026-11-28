@@ -12,7 +12,7 @@ Le nom et le slogan se changent avec `APP_NAME` et `APP_TAGLINE` dans `.env`.
 
 ## Interface (v3)
 
-Thème « cockpit » sombre : barre latérale par domaines (Pilotage, Flotte, Atelier, Conformité), horloges locale / UTC,
+Thème « cockpit » sombre : barre latérale par domaines (Pilotage, Business, Flotte, Atelier, Conformité), horloges locale / UTC,
 tableau de bord avec radar, cartes d'aéronefs avec photo de couverture, formulaires en sections, zones de dépôt de
 fichiers (glisser-déposer), visionneuse PDF intégrée dans les fiches Documents et Certificats. Utilisable au téléphone
 (menu latéral repliable).
@@ -75,10 +75,44 @@ la bonne fiche (sans doublon en cas de réimport). Formats testés sur de vrais 
 | Attestation A1/A3 (examen en ligne DGAC) | Certificat : n° FRA-RP-…, fin de validité, délivrance déduite (− 5 ans) |
 | Attestation de suivi de formation (loisir) | Certificat : référence, date de formation, fin de validité |
 | Fiche auto-entrepreneur URSSAF | Profil : nom, SIRET, NAF, date d'immatriculation, adresse |
+| Synthèse de dépôt Guichet unique INPI | Document + profil (SIREN, SIRET, APE, nom commercial, début d'activité, description). Une **cessation** enregistre la date de fin d'activité et déclenche une alerte, sans compléter le profil |
 | A2, CATT, attestations pratiques STS | Certificat (reconnaissance par mots-clés) |
 
-Le n° de sécurité sociale, la date et le lieu de naissance ne sont jamais enregistrés. Les PDF scannés (images) ne sont
+Le n° de sécurité sociale, la date et le lieu de naissance et la nationalité ne sont jamais enregistrés. Les PDF scannés (images) ne sont
 pas lus. Joindre un PDF directement dans un formulaire Certificat ou Document fonctionne aussi.
+
+### Devis, factures Factur-X et compta micro (V4)
+
+Menu **Business** (CYNEPROD est une micro-entreprise BNC en franchise en base de TVA) :
+
+- **Clients** : professionnels, particuliers ou organismes publics (SIRET, n° de TVA, adresse).
+- **Devis** (D2026-001…) : lignes forfait / heure / demi-journée / jour / km, total en direct, statut (brouillon, envoyé,
+  accepté, refusé, facturé), PDF aux couleurs CYNEPROD avec « bon pour accord ». Bouton « Devis » depuis une mission.
+  « Facturer » transforme le devis en facture brouillon.
+- **Factures** : brouillon modifiable, puis **émission** : numéro définitif continu et sans trou (F2026-0001…), échéance
+  calculée, PDF figé et archivé. Une facture émise ne se modifie plus et ne se supprime pas : on l'annule par un **avoir**
+  (numéroté dans la même série). Mentions obligatoires : « EI » après le nom, SIRET, date de prestation, échéance,
+  « TVA non applicable, art. 293 B du CGI », pénalités de retard et indemnité forfaitaire de 40 €, IBAN.
+- **Factur-X** : chaque facture émise est un PDF/A-3 qui contient le fichier `factur-x.xml` (profil **EN 16931**, TVA
+  catégorie E, motif `VATEX-FR-FRANCHISE`), vérifié contre le schéma XSD officiel avant l'émission. C'est le format à
+  déposer sur la plateforme agréée choisie pour la facturation électronique (réception obligatoire au 1er septembre 2026,
+  émission obligatoire pour les micro-entreprises au 1er septembre 2027). La validation complète (Schematron, veraPDF)
+  reste à faire par la plateforme.
+- **Encaissements** : saisis sur chaque facture émise (virement, CB, chèque, espèces) ; remboursement d'avoir en négatif.
+  La facture passe « payée » quand le solde est nul ; les impayés échus remontent dans les alertes.
+- **Compta micro** :
+  - CA encaissé de l'année, cotisations estimées, reste après cotisations, montant à encaisser ;
+  - jauges du **plafond micro** (83 600 € en services) et de la **franchise de TVA** (37 500 €, majoré 41 250 €),
+    proratisées l'année de création ;
+  - encaissements par mois ;
+  - tableau des **déclarations URSSAF** (mensuelles ou trimestrielles) avec date limite et cotisations estimées
+    (BNC SSI 25,6 % + CFP 0,2 %, versement libératoire 2,2 % en option, ACRE) ;
+  - **livre des recettes** (obligatoire) affiché et exportable en CSV.
+- **Paramètres** : seuils, taux, périodicité, ACRE, délai de paiement, validité des devis, IBAN/BIC, conditions de
+  retard, pied de page. Les valeurs par défaut sont celles de 2026 : à vérifier chaque année sur urssaf.fr.
+- Alertes : facture impayée échue, seuil de TVA franchi, plafond micro à 90 %, déclaration URSSAF dans les 10 jours.
+
+L'émission est bloquée si le SIRET manque dans le profil exploitant ou si une cessation d'activité y est enregistrée.
 
 ### Profil exploitant
 
@@ -86,7 +120,8 @@ Nom commercial, raison sociale, télépilote, SIRET, n° d'exploitant UAS, coord
 
 ## Feuille de route
 
-- **V3** : clients, devis, factures auto-entrepreneur (mention « TVA non applicable, art. 293 B du CGI », numérotation continue, factures électroniques Factur-X prêtes pour l'obligation de septembre 2027), suivi du CA par rapport aux seuils micro, estimation des cotisations URSSAF.
+- Envoi des factures par e-mail et dépôt automatique sur une plateforme agréée (API de la PA choisie).
+- Factures avec TVA si la franchise est dépassée.
 - Import des logs de vol DJI et blackbox (calcul automatique des durées).
 - Mode hors ligne (PWA) pour la checklist terrain.
 - Double authentification (2FA).

@@ -358,3 +358,29 @@ table.tasks td { padding: .7rem .5rem; }
 .gallery figcaption form { margin: 0; }
 .gallery figcaption input { padding: .3rem .45rem; font-size: .78rem; }
 .photo-actions { display: flex; justify-content: space-between; align-items: center; }
+
+/* ---------- billing ---------- */
+.lines-table { width: 100%; }
+.lines-table td { vertical-align: top; padding: .35rem .4rem; }
+.lines-table input, .lines-table select { width: 100%; }
+.lines-table .w-num { width: 7.5rem; } .lines-table .w-unit { width: 9rem; }
+.lines-table input.num { text-align: right; font-family: var(--mono); }
+.lines-table .line-total { white-space: nowrap; padding-top: .7rem; }
+.line-row.deleted { opacity: .35; text-decoration: line-through; }
+.del-line { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; color: var(--muted); }
+.del-line input { width: auto; }
+.del-line:hover { color: var(--danger); }
+.big { font: 700 1.35rem var(--display); color: var(--accent); }
+.threshold { display: flex; gap: 1rem; align-items: center; margin: .2rem 0 1rem; }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: .45rem; align-items: end; height: 190px; }
+.month { display: flex; flex-direction: column; align-items: center; gap: .35rem; height: 100%; }
+.month .col { flex: 1; width: 100%; display: flex; align-items: flex-end; background: rgba(120,170,220,.07); border-radius: 6px; overflow: hidden; }
+.month .col i { display: block; width: 100%; min-height: 2px; background: linear-gradient(180deg, var(--accent), rgba(34,211,238,.25));
+  box-shadow: 0 0 14px rgba(34,211,238,.35); border-radius: 6px 6px 0 0; }
+.month small { font: 500 .65rem var(--mono); color: var(--muted); }
+tr.highlight td { background: rgba(34,211,238,.08); }
+
+.piece-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
+.piece-grid .viewer { height: 92vh; }
+@media (max-width: 1200px) { .piece-grid { grid-template-columns: 1fr; } }
+td.mono, th.right { white-space: nowrap; }

@@ -17,6 +17,7 @@
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
   <script src="{% static 'js/missionmap.js' %}" defer></script>
+  <script src="{% static 'js/billing.js' %}" defer></script>
 </head>
 <body hx-boost="true" class="{% if not user.is_authenticated %}guest{% endif %}">
 <div class="sky" aria-hidden="true"></div>
@@ -31,6 +32,11 @@
     <a href="{% url 'dashboard' %}" data-exact>{% icon "dashboard" %}<span>Tableau de bord</span></a>
     <a href="{% url 'missions:mission_list' %}">{% icon "map" %}<span>Missions</span></a>
     <a href="{% url 'ops:flight_list' %}">{% icon "log" %}<span>Carnet de vol</span></a>
+    <div class="nav-group">Business</div>
+    <a href="{% url 'billing:quote_list' %}">{% icon "file" %}<span>Devis</span></a>
+    <a href="{% url 'billing:invoice_list' %}">{% icon "euro" %}<span>Factures</span></a>
+    <a href="{% url 'billing:compta' %}">{% icon "chart" %}<span>Compta micro</span></a>
+    <a href="{% url 'billing:client_list' %}">{% icon "user" %}<span>Clients</span></a>
     <div class="nav-group">Flotte</div>
     <a href="{% url 'fleet:aircraft_list' %}">{% icon "drone" %}<span>Aéronefs</span></a>
     <a href="{% url 'fleet:battery_list' %}">{% icon "battery" %}<span>Batteries</span></a>

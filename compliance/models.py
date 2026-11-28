@@ -40,6 +40,9 @@ class OperatorProfile(models.Model):
     siren = models.CharField("SIREN", max_length=12, blank=True)
     naf = models.CharField("code NAF / activité", max_length=120, blank=True)
     activity_start = models.DateField("début d'activité", null=True, blank=True)
+    activity_end = models.DateField("cessation d'activité", null=True, blank=True,
+                                    help_text="Rempli par une formalité de cessation (Guichet unique). Vider en cas de réimmatriculation.")
+    activity_description = models.CharField("description de l'activité", max_length=250, blank=True)
     operator_number = models.CharField("n° d'exploitant UAS (FRA…)", max_length=50, blank=True)
     operator_registered_on = models.DateField("exploitant enregistré le", null=True, blank=True)
     operator_expires_on = models.DateField("enregistrement exploitant valable jusqu'au", null=True, blank=True)
