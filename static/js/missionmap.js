@@ -64,7 +64,44 @@
     setTimeout(() => map.invalidateSize(), 50);
   }
 
-  const run = () => document.querySelectorAll(".missionmap").forEach(init);
+  // Flight track from an imported log: [lat, lon] or [lat, lon, height m, speed km/h] points.
+  function initTrack(el) {
+    if (el.dataset.ready || !window.L) return;
+    const data = document.getElementById("track-data");
+    const pts = data ? JSON.parse(data.textContent) : [];
+    if (pts.length < 2) return;
+    el.dataset.ready = "1";
+    const map = L.map(el);
+    const plan = L.tileLayer(WMTS("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png"), {
+      maxZoom: 19, attribution: "© IGN Géoplateforme" });
+    const ortho = L.tileLayer(WMTS("ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg"), { maxZoom: 19, attribution: "© IGN" }).addTo(map);
+    L.control.layers({ "Photos aériennes": ortho, "Plan IGN": plan }).addTo(map);
+    const top = Math.max(1, ...pts.map((p) => p[2] || 0));
+    const color = (h) => {  // cyan (low) to orange (high)
+      const t = Math.min(1, (h || 0) / top);
+      return `rgb(${Math.round(34 + t * 215)},${Math.round(211 - t * 96)},${Math.round(238 - t * 216)})`;
+    };
+    const ll = pts.map((p) => [p[0], p[1]]);
+    if (pts[0].length > 2) {
+      for (let i = 1; i < pts.length; i++) {
+        L.polyline([ll[i - 1], ll[i]], { color: color(pts[i][2]), weight: 4, opacity: 0.95 })
+          .bindTooltip(`${pts[i][2]} m · ${pts[i][3]} km/h`, { sticky: true }).addTo(map);
+      }
+    } else {
+      L.polyline(ll, { color: "#22d3ee", weight: 4 }).addTo(map);
+    }
+    L.circleMarker(ll[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#22c55e", fillOpacity: 1 })
+      .bindTooltip("Départ").addTo(map);
+    L.circleMarker(ll[ll.length - 1], { radius: 6, color: "#fff", weight: 2, fillColor: "#ef4444", fillOpacity: 1 })
+      .bindTooltip("Fin").addTo(map);
+    map.fitBounds(L.latLngBounds(ll).pad(0.2), { maxZoom: 18 });
+    setTimeout(() => map.invalidateSize(), 50);
+  }
+
+  const run = () => {
+    document.querySelectorAll(".missionmap").forEach(init);
+    document.querySelectorAll(".trackmap").forEach(initTrack);
+  };
   document.addEventListener("DOMContentLoaded", run);
   document.addEventListener("htmx:afterSettle", run);
   window.addEventListener("load", run);

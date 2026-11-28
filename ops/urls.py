@@ -10,7 +10,7 @@ from .models import Flight, MaintenancePlan, MaintenanceRecord, Occurrence
 app_name = "ops"
 
 FLIGHT_FIELDS = ["date", "aircraft", "batteries", "duration_min", "location", "latitude", "longitude", "category",
-                 "purpose", "mission", "client", "max_height_m", "max_distance_m", "incident", "log_file", "notes"]
+                 "purpose", "mission", "client", "max_height_m", "max_distance_m", "max_speed_kmh", "incident", "log_file", "notes"]
 
 
 class FlightForm(forms.ModelForm):
@@ -35,7 +35,7 @@ flight_crud = Crud(
     queryset_hook=lambda qs: qs.select_related("aircraft"),
     after_save=views.flight_after_save,
     fieldsets=[("Vol", ["date", "aircraft", "duration_min", "category", "purpose", "max_height_m", "max_distance_m",
-                        "incident"]),
+                        "max_speed_kmh", "incident"]),
                ("Lieu & mission", ["location", "latitude", "longitude", "mission", "client"]),
                ("Batteries", ["batteries"]), ("Log & notes", ["log_file", "notes"])],
 )

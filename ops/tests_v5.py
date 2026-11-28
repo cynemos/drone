@@ -2,6 +2,7 @@ import tempfile
 from datetime import date, timedelta
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -122,3 +123,5 @@ class FieldOpsTests(TestCase):
         self.client.logout()
         sw = self.client.get("/sw.js")
         self.assertEqual((sw.status_code, sw["Content-Type"]), (200, "application/javascript"))
+        self.assertContains(sw, "cyneprod-" + settings.APP_VERSION)
+        self.assertNotContains(sw, "__APP_VERSION__")

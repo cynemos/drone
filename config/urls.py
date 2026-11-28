@@ -18,7 +18,8 @@ def service_worker(request):
     """Served from the root so its scope covers the whole app (offline field use)."""
     path = finders.find("js/sw.js")
     with open(path, encoding="utf-8") as f:
-        resp = HttpResponse(f.read(), content_type="application/javascript")
+        resp = HttpResponse(f.read().replace("__APP_VERSION__", settings.APP_VERSION),
+                            content_type="application/javascript")
     resp["Cache-Control"] = "no-cache"
     return resp
 

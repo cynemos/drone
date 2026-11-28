@@ -7,7 +7,7 @@ au ciné) : drones DJI stabilisés, FPV et FPV « DIY ». En ligne sur https://d
 
 « Moteur ! » : l'ordre de tournage au cinéma… et ce qui fait tourner les hélices.
 
-Version actuelle : **5.2.0** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
+Version actuelle : **5.3.0** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
 
 En bref, l'appli couvre toute l'activité :
 
@@ -163,6 +163,9 @@ L'émission est bloquée si le SIRET manque dans le profil exploitant ou si une 
   session armée, durée réelle lue dans les trames du log, sessions de moins de 10 s (armement au banc) ignorées,
   chaque session dédoublonnée même si elle revient dans un autre fichier. Si le contrôleur n'a pas d'horloge
   (date `0000-01-01`), indiquer la date des vols : les sessions sont placées à la suite à partir de 12 h.
+  Si le contrôleur a un GPS, ses trames sont décodées : point de décollage, éloignement, hauteur et vitesse max,
+  et **tracé du vol sur carte** (photo aérienne IGN, couleur selon la hauteur) dans la fiche du vol. Les CSV
+  AirData, Litchi, DJI Flight Log Viewer et EdgeTX avec GPS donnent aussi un tracé.
 - **Récence pilote** : vols et heures des 90 derniers jours par catégorie (A1/A3, A2, STS) et par type
   d'aéronef ; alerte si un titre est détenu sans vol récent dans sa catégorie (bonne pratique, pas une obligation
   en Ouverte).

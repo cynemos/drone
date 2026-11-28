@@ -86,7 +86,7 @@ def log_import(request):
                 flight = Flight(date=start or timezone.now(), aircraft=cd["aircraft"], duration_min=minutes,
                                 location=loc[:200], latitude=r["latitude"], longitude=r["longitude"], category=cd["category"],
                                 purpose=cd["purpose"], max_height_m=r["max_height_m"], max_distance_m=r["max_distance_m"],
-                                log_hash=digest, notes=f"Importé depuis {label} ({r['source']}"
+                                max_speed_kmh=r.get("max_speed_kmh"), track=r.get("track") or [], log_hash=digest, notes=f"Importé depuis {label} ({r['source']}"
                                 + (f", {r['seconds']} s" if r.get("seconds") else "") + ")." + note)
                 if not multi:
                     f.seek(0)

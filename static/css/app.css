@@ -414,3 +414,5 @@ li.queued, tr.queued { outline: 1px dashed var(--warn); }
 .clause-picks .field.check { cursor: pointer; }
 .clauses h3 { font-size: .95rem; margin: .9rem 0 .25rem; }
 .clauses p { font-size: .85rem; color: var(--muted); margin: 0; }
+
+.trackmap { height: 380px; border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: .5rem; z-index: 0; }

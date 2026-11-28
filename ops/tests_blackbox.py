@@ -68,3 +68,46 @@ class BlackboxTests(TestCase):
         self.client.post(reverse("ops:log_import"), {**form, "log_date": "2026-06-01",
                                                      "logs": [SimpleUploadedFile("btfl_002.bbl", session(125))]})
         self.assertEqual(Flight.objects.count(), 2)  # same session in another file: not imported twice
+
+
+def _svb(v):
+    return _vb((v << 1) ^ (v >> 31))
+
+
+def gps_session(seconds=60):
+    """Raw log with home (H) and GPS (G) frames: flies 0.001° north (~111 m) while climbing to 40 m."""
+    head = (b"H Product:Blackbox flight data recorder by Nicholas Sherlock\n"
+            b"H Field I name:loopIteration,time\nH Field I encoding:1,1\nH I interval:1\n"
+            b"H Field H name:GPS_home[0],GPS_home[1]\nH Field H encoding:0,0\n"
+            b"H Field G name:time,GPS_numSat,GPS_coord[0],GPS_coord[1],GPS_altitude,GPS_speed,GPS_ground_course\n"
+            b"H Field G encoding:1,1,0,0,1,1,1\n")
+    home_lat, home_lon = 450_000_000, 15_000_000
+    body = bytearray(b"H" + _svb(home_lat) + _svb(home_lon))
+    for k in range(seconds + 1):
+        body += b"I" + _vb(k) + _vb(1_000_000 + k * 1_000_000)
+        body += b"G" + _vb(0) + _vb(9) + _svb(10_000 * k // seconds) + _svb(0) + _vb(500 + 400 * k // seconds) + _vb(1000) + _vb(0)
+    return head + bytes(body) + b"E\xff"
+
+
+class BlackboxGpsTests(TestCase):
+    def test_track_from_gps_frames(self):
+        r = logs.parse_all("btfl_001.bbl", gps_session())[0][0]
+        self.assertEqual((r["latitude"], r["longitude"]), (45.0, 1.5))
+        self.assertAlmostEqual(r["max_distance_m"], 111, delta=2)
+        self.assertAlmostEqual(r["max_height_m"], 38, delta=3)
+        self.assertEqual(r["max_speed_kmh"], 36)
+        self.assertEqual(len(r["track"][0]), 4)
+        self.assertGreater(len(r["track"]), 50)
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_track_stored_and_mapped(self):
+        self.client.force_login(User.objects.create_user("p", password="x" * 14))
+        ac = Aircraft.objects.create(name="Croco", kind="fpv_rtf")
+        self.client.post(reverse("ops:log_import"), {"aircraft": ac.pk, "category": "A3", "purpose": "training",
+                                                     "log_date": "2026-06-01",
+                                                     "logs": [SimpleUploadedFile("btfl_001.bbl", gps_session())]})
+        f = Flight.objects.get()
+        self.assertEqual((f.max_speed_kmh, f.latitude), (36, 45.0))
+        page = self.client.get(reverse("ops:flight_edit", args=[f.pk]))
+        self.assertContains(page, "trackmap")
+        self.assertContains(page, 'id="track-data"')

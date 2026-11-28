@@ -20,6 +20,14 @@
       <span class="muted small">Clic sur la carte pour placer le point · couche « Restrictions drones » DGAC/IGN</span></div>
   </section>
   {% endif %}
+  {% if object.track %}
+  <section class="card hud">
+    <div class="section-title">Tracé GPS du vol</div>
+    <div class="trackmap"></div>
+    <div class="track-legend muted small">{% if object.track.0|length > 2 %}Couleur = hauteur (bleu bas, orange haut) · {% endif %}{{ object.track|length }} points · départ ●</div>
+    {{ object.track|json_script:"track-data" }}
+  </section>
+  {% endif %}
   {% for title, fields in sections %}
   <section class="card">
     {% if title %}<div class="section-title">{{ title }}</div>{% endif %}

@@ -42,6 +42,9 @@ class Flight(models.Model):
     max_height_m = models.PositiveIntegerField("hauteur max (m)", null=True, blank=True)
     max_distance_m = models.PositiveIntegerField("éloignement max (m)", null=True, blank=True)
     log_hash = models.CharField(max_length=64, blank=True, editable=False, db_index=True)
+    max_speed_kmh = models.PositiveIntegerField("vitesse max (km/h)", null=True, blank=True)
+    track = models.JSONField("tracé GPS", default=list, blank=True, editable=False,
+                             help_text="[lat, lon] ou [lat, lon, hauteur m, vitesse km/h], issu du log importé")
     incident = models.BooleanField("incident / crash", default=False)
     log_file = models.FileField("fichier log (DJI, blackbox…)", upload_to="flight_logs/%Y/", blank=True)
     notes = models.TextField(blank=True)
