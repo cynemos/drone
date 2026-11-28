@@ -106,7 +106,7 @@ Menu **Business** (CYNEPROD est une micro-entreprise BNC en franchise en base de
   « TVA non applicable, art. 293 B du CGI », pénalités de retard et indemnité forfaitaire de 40 €, IBAN.
 - **Factur-X** : chaque facture émise est un PDF/A-3 qui contient le fichier `factur-x.xml` (profil **EN 16931**, TVA
   catégorie E, motif `VATEX-FR-FRANCHISE`), vérifié contre le schéma XSD officiel avant l'émission. C'est le format à
-  déposer sur la plateforme agréée choisie pour la facturation électronique (réception obligatoire au 1er septembre 2026,
+  déposer sur la plateforme agréée (PA) pour la facturation électronique ; le dépôt sur la PA est en place (réception obligatoire au 1er septembre 2026,
   émission obligatoire pour les micro-entreprises au 1er septembre 2027). La validation complète (Schematron, veraPDF)
   reste à faire par la plateforme.
 - **Encaissements** : saisis sur chaque facture émise (virement, CB, chèque, espèces) ; remboursement d'avoir en négatif.
@@ -190,7 +190,6 @@ Une facture ne peut pas être émise sans SIRET, ni si l'activité est déclaré
 
 ## Feuille de route
 
-- Dépôt automatique des factures sur la plateforme agréée choisie (API de la plateforme).
 - Double authentification (2FA).
 
 ## Développement local (Windows / Linux)
