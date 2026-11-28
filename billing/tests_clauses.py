@@ -31,3 +31,23 @@ class ClauseTests(TestCase):
         public = self.client.get(q.get_public_url())
         self.assertContains(public, "Conditions particulières")
         self.assertContains(public, "Cession des droits d&#x27;auteur")
+
+    def test_clauses_printed_on_back_page_without_header(self):
+        import io
+
+        from pypdf import PdfReader
+
+        from .documents import render_pdf
+
+        today = timezone.localdate()
+        q = Quote.objects.create(client=self.cust, subject="Film", date=today, valid_until=today)
+        q.lines.create(description="Captation", quantity=1, unit="flat", unit_price=500)
+        self.assertEqual(len(PdfReader(io.BytesIO(render_pdf(q))).pages), 1)
+        q.clauses.set(Clause.objects.filter(default=True))
+        pages = PdfReader(io.BytesIO(render_pdf(q))).pages
+        self.assertEqual(len(pages), 2)
+        self.assertIn("figurant au verso", pages[0].extract_text())
+        back = pages[1].extract_text()
+        self.assertTrue(back.lstrip().startswith("CONDITIONS PARTICULI"))
+        self.assertNotIn("DEVIS\n", back)
+        self.assertNotIn("SIRET", back)

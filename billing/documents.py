@@ -14,7 +14,8 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (BaseDocTemplate, Frame, KeepTogether, NextPageTemplate, PageBreak, PageTemplate,
+                                Paragraph, Spacer, Table, TableStyle)
 
 from compliance.models import OperatorProfile
 
@@ -91,6 +92,7 @@ def render_pdf(piece, kind_label=None, draft=False):
     s = seller()
     buf = io.BytesIO()
     is_invoice = isinstance(piece, Invoice)
+    clauses = list(piece.clauses.all()) if not is_invoice and piece.pk else []
     number = piece.number or "BROUILLON"
     vat = piece.vat_applies
 
@@ -126,14 +128,7 @@ def render_pdf(piece, kind_label=None, draft=False):
         canvas.setFont("Vera", 10)
         canvas.setFillColor(CYAN)
         canvas.drawRightString(w - 18 * mm, h - 25 * mm, f"N° {number}")
-        if draft:
-            canvas.setFont("VeraBd", 70)
-            canvas.setFillColor(colors.Color(0.85, 0.1, 0.1, alpha=0.12))
-            canvas.translate(w / 2, h / 2)
-            canvas.rotate(35)
-            canvas.drawCentredString(0, 0, "BROUILLON")
-            canvas.rotate(-35)
-            canvas.translate(-w / 2, -h / 2)
+        watermark(canvas)
         canvas.setFont("Vera", 7)
         canvas.setFillColor(GREY)
         tail = f"TVA {s['vat_number']}" if vat and s["vat_number"] else (VAT_MENTION if not vat else "")
@@ -142,9 +137,28 @@ def render_pdf(piece, kind_label=None, draft=False):
         canvas.drawRightString(w - 18 * mm, 10 * mm, f"{doc.page}")
         canvas.restoreState()
 
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=44 * mm,
-                            bottomMargin=20 * mm, title=f"{kind_label} {number}", author=s["trade"],
-                            subject=piece.subject, creator="CYNEPROD Moteur !")
+    def watermark(canvas, doc=None):
+        # Back page (terms of a quote): no header band, no footer, only the draft watermark if any.
+        w, h = A4
+        if draft:
+            canvas.saveState()
+            canvas.setFont("VeraBd", 70)
+            canvas.setFillColor(colors.Color(0.85, 0.1, 0.1, alpha=0.12))
+            canvas.translate(w / 2, h / 2)
+            canvas.rotate(35)
+            canvas.drawCentredString(0, 0, "BROUILLON")
+            canvas.rotate(-35)
+            canvas.translate(-w / 2, -h / 2)
+            canvas.restoreState()
+
+    doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=44 * mm,
+                          bottomMargin=20 * mm, title=f"{kind_label} {number}", author=s["trade"],
+                          subject=piece.subject, creator="CYNEPROD Moteur !")
+    w, h = A4
+    doc.addPageTemplates([
+        PageTemplate("recto", [Frame(18 * mm, 20 * mm, w - 36 * mm, h - 64 * mm, id="r")], onPage=header),
+        PageTemplate("verso", [Frame(18 * mm, 15 * mm, w - 36 * mm, h - 30 * mm, id="v")], onPage=watermark),
+    ])
     story = []
 
     seller_html = (f"<b>{escape(s['trade'])}</b><br/>{escape(s['legal'])}<br/>{escape(s['line'])}<br/>"
@@ -242,24 +256,26 @@ def render_pdf(piece, kind_label=None, draft=False):
                 f" · {escape(fs.bank)}" if fs.bank else "")
         story += [p("RÈGLEMENT", "label"), p(pay), Spacer(1, 2 * mm), p(escape(fs.late_terms), "small")]
     elif not is_invoice:
-        clauses = list(piece.clauses.all()) if piece.pk else []
-        if clauses:
-            story += [p("CONDITIONS PARTICULIÈRES", "label"), Spacer(1, 1 * mm)]
-            for cl in clauses:
-                story += [KeepTogether([p(escape(cl.title), "h"), p(escape(cl.text).replace("\n", "<br/>"), "small"),
-                                        Spacer(1, 2.5 * mm)])]
-            story.append(Spacer(1, 2 * mm))
         accepted = ""
         if piece.status in ("accepted", "invoiced") and piece.accepted_by and piece.answered_at:
             accepted = (f"<br/><b>Accepté en ligne le {piece.answered_at:%d/%m/%Y à %H:%M} par "
                         f"{escape(piece.accepted_by)}</b>")
         story += [KeepTogether([p("ACCEPTATION", "label"),
                                 p("Devis gratuit. Bon pour accord : date, signature et mention « bon pour accord », "
-                                  "ou acceptation en ligne via le lien reçu par e-mail." + accepted),
+                                  "ou acceptation en ligne via le lien reçu par e-mail."
+                                  + (" L'acceptation vaut acceptation des conditions particulières figurant au verso."
+                                     if clauses else "") + accepted),
                                 Spacer(1, 16 * mm), p("Date et signature du client :", "small")])]
     if fs.footer:
         story += [Spacer(1, 4 * mm), p(escape(fs.footer), "small")]
-    doc.build(story, onFirstPage=header, onLaterPages=header)
+    if clauses:
+        # Terms on the back: a fresh page without the header band (duplex printing).
+        story += [NextPageTemplate("verso"), PageBreak(),
+                  p(f"CONDITIONS PARTICULIÈRES · DEVIS N° {escape(number)}", "label"), Spacer(1, 3 * mm)]
+        for cl in clauses:
+            story += [KeepTogether([p(escape(cl.title), "h"), p(escape(cl.text).replace("\n", "<br/>"), "small"),
+                                    Spacer(1, 3 * mm)])]
+    doc.build(story)
     return buf.getvalue()
 
 

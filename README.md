@@ -7,7 +7,7 @@ au ciné) : drones DJI stabilisés, FPV et FPV « DIY ». En ligne sur https://d
 
 « Moteur ! » : l'ordre de tournage au cinéma… et ce qui fait tourner les hélices.
 
-Version actuelle : **5.0.1** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
+Version actuelle : **5.0.2** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
 
 En bref, l'appli couvre toute l'activité :
 
@@ -139,7 +139,7 @@ L'émission est bloquée si le SIRET manque dans le profil exploitant ou si une 
   (« bon pour accord », nom du signataire, date, heure et IP enregistrées) ou décline. Le devis passe « accepté ».
 - **Acomptes** : facture d'acompte (type 386 en Factur-X) depuis le devis ; la facture de solde déduit
   automatiquement les acomptes (montant prépayé dans le Factur-X).
-- **Clauses de contrat** imprimées sur les devis : cession de droits d'auteur, droit à l'image, autorisation du
+- **Clauses de contrat** imprimées au verso du devis (page sans en-tête, pour une impression recto verso) : cession de droits d'auteur, droit à l'image, autorisation du
   propriétaire, météo et report, annulation. Modèles fournis, à adapter (et à faire valider au besoin).
 - **Prospects / CRM** : statut prospect / client / inactif, origine, fiche client avec CA, impayés, devis,
   factures, missions, e-mails et historique d'échanges (appel, rendez-vous, repérage…) avec prochaine action
