@@ -21,16 +21,17 @@ REG_RE = re.compile(r"UAS-?FR-?[0-9A-Z]+", re.I)
 FIELD_RULES = {
     "registration_number": [["numero", "enregistrement"], ["immatriculation"], ["uas", "fr"], ["n", "enregistrement"]],
     "serial_number": [["serie"], ["serial"]],
+    "mass_range": [["plage", "masse"]],
     "manufacturer": [["constructeur"], ["fabricant"], ["marque"]],
     "model": [["modele"], ["model"]],
-    "mtow_g": [["masse"], ["poids"]],
+    "mtow_g": [["masse", "max"], ["mtow"], ["masse"], ["poids"]],
     "class_mark": [["classe"]],
     "alphatango_registered_on": [["date", "enregistrement"], ["date", "creation"], ["date", "declaration"]],
     "alphatango_expires_on": [["validite"], ["expiration"], ["date", "fin"], ["echeance"]],
     "alphatango_status": [["statut"], ["etat"]],
-    "electronic_signal": [["signalement"], ["remote", "id"]],
     "remote_id": [["identifiant", "signalement"], ["numero", "signalement"]],
-    "kind_hint": [["type"], ["categorie"]],
+    "electronic_signal": [["dispositif", "signalement"], ["signalement"], ["remote", "id"]],
+    "aircraft_type": [["type"], ["categorie"]],
 }
 
 
@@ -127,7 +128,9 @@ def row_values(row, mapping):
         "serial_number": get("serial_number"),
         "manufacturer": get("manufacturer"),
         "model": get("model"),
-        "mtow_g": parse_mass_g(get("mtow_g")),
+        "mtow_g": parse_mass_g(get("mtow_g")) if "<" not in get("mtow_g") else None,
+        "mass_range": get("mass_range") or (get("mtow_g") if "<" in get("mtow_g") else ""),
+        "aircraft_type": get("aircraft_type")[:50],
         "class_mark": parse_class(get("class_mark")),
         "alphatango_registered_on": parse_date(get("alphatango_registered_on")),
         "alphatango_expires_on": parse_date(get("alphatango_expires_on")),
@@ -136,6 +139,8 @@ def row_values(row, mapping):
     }
     if mapping.get("electronic_signal"):
         vals["electronic_signal"] = parse_bool(get("electronic_signal"))
+    if vals.get("remote_id"):
+        vals["electronic_signal"] = True
     return {k: v for k, v in vals.items() if v not in ("", None)}
 
 
@@ -177,8 +182,8 @@ def apply(raw: bytes, create_missing=True):
             if not create_missing or not (vals.get("registration_number") or vals.get("serial_number")):
                 continue
             name = " ".join(x for x in [vals.get("manufacturer"), vals.get("model")] if x) or vals.get("registration_number")
-            kind = Aircraft.Kind.DJI if "dji" in _norm(vals.get("manufacturer", "")) else Aircraft.Kind.OTHER
-            ac = Aircraft(name=name[:100], kind=kind)
+            from compliance.extract import guess_kind
+            ac = Aircraft(name=name[:100], kind=guess_kind(vals.get("manufacturer"), vals.get("model")))
             created += 1
         else:
             updated += 1

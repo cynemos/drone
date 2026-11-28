@@ -30,8 +30,14 @@ mission_crud = Crud(
     Mission, "mission", fields=MISSION_FIELDS, form_class=MissionForm,
     columns=[("Réf.", "reference"), ("Intitulé", "title"), ("Client", "client"), ("Début", "start_date"),
              ("Commune", "commune"), ("Catégorie", "category"), ("Statut", "status")],
-    title="Missions", search=["reference", "title", "client", "commune", "address"], filters=["status", "category"],
+    title="Missions", icon="map", search=["reference", "title", "client", "commune", "address"], filters=["status", "category"],
     detail_url="missions:mission_detail",
+    fieldsets=[("Mission", ["title", "client", "status", "category", "aircraft"]),
+               ("Date & lieu", ["start_date", "end_date", "time_window", "address", "commune", "latitude", "longitude",
+                                "radius_m", "max_height_m"]),
+               ("Situation du site (génère les démarches)", ["populated_area", "near_aerodrome", "restricted_zone",
+                                                              "private_property", "night", "over_people"]),
+               ("Analyse de risques", ["risk_ground", "risk_air", "mitigations"]), ("Notes", ["notes"])],
 )
 
 

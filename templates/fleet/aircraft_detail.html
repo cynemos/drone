@@ -2,95 +2,125 @@
 {% block title %}{{ ac.name }}{% endblock %}
 {% block content %}
 <div class="pagehead">
-  <h1>{{ ac.name }} <span class="pill {{ ac.status }}">{{ ac.get_status_display }}</span></h1>
-  <div>
-    <a class="btn" href="{% url 'fleet:aircraft_edit' ac.pk %}">Modifier</a>
-    <a class="btn primary" href="{% url 'ops:flight_create' %}?aircraft={{ ac.pk }}">+ Vol</a>
+  <div><div class="eyebrow">{% icon "drone" 14 %} {{ ac.get_kind_display }}</div>
+    <h1>{{ ac.name }} <span class="pill {{ ac.status }}">{{ ac.get_status_display }}</span></h1>
+    <div class="sub">{{ ac.manufacturer }} {{ ac.model }}{% if ac.registration_number %} · <span class="reg">{{ ac.registration_number }}</span>{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'fleet:aircraft_edit' ac.pk %}">{% icon "edit" 16 %} Modifier</a>
+    <a class="btn primary" href="{% url 'ops:flight_create' %}?aircraft={{ ac.pk }}">{% icon "plus" 16 %} Vol</a>
   </div>
 </div>
 
+<div class="kpis">
+  <div class="kpi accent"><div class="label">{% icon "clock" 14 %} Heures de vol</div><div class="value">{{ ac.total_flight_minutes|minutes_hm }}</div></div>
+  <div class="kpi"><div class="label">{% icon "log" 14 %} Vols</div><div class="value">{{ ac.total_flights }}</div></div>
+  <div class="kpi"><div class="label">{% icon "badge" 14 %} Classe</div><div class="value">{{ ac.class_mark|default:"—" }}</div>
+    <div class="foot">{% if ac.mtow_g %}{{ ac.mtow_g }} g{% else %}{{ ac.mass_range|default:"masse ?" }}{% endif %}</div></div>
+  <div class="kpi"><div class="label">{% icon "tower" 14 %} AlphaTango</div>
+    <div class="value" style="font-size:1.3rem">{% if ac.alphatango_expires_on %}{{ ac.alphatango_expires_on|date:"d/m/Y" }}{% else %}—{% endif %}</div>
+    <div class="foot">{{ ac.alphatango_status|default:"fin de validité" }}</div></div>
+</div>
+
 <div class="grid2">
+  <section class="card hud">
+    <h2>{% icon "eye" %} Photos <span class="small muted">{{ photos|length }}</span></h2>
+    {% if photos %}
+    <div class="gallery">
+      {% for p in photos %}
+      <figure class="{% if p.is_cover %}cover{% endif %}">
+        <a href="{{ p.image.url }}" target="_blank" rel="noopener" hx-boost="false"><img src="{{ p.image.url }}" alt="{{ p.caption }}" loading="lazy"></a>
+        <figcaption>
+          <form method="post" action="{% url 'fleet:photo_action' p.pk %}">{% csrf_token %}
+            <input name="caption" value="{{ p.caption }}" placeholder="Légende…" onchange="this.form.requestSubmit()"></form>
+          <form method="post" action="{% url 'fleet:photo_action' p.pk %}" class="photo-actions">{% csrf_token %}
+            {% if p.is_cover %}<span class="pill ok">couverture</span>{% else %}<button class="link small" name="action" value="cover">★ couverture</button>{% endif %}
+            <button class="link small" name="action" value="delete" onclick="return confirm('Supprimer cette photo ?')">{% icon "trash" 13 %}</button></form>
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'fleet:photo_upload' ac.pk %}" hx-boost="false" style="margin-top:.8rem">
+      {% csrf_token %}<input type="file" name="photos" accept="image/*" multiple data-autosubmit>
+    </form>
+  </section>
+
   <section class="card">
-    <h2>Identification</h2>
-    {% if ac.photo %}<img class="photo" src="{{ ac.photo.url }}" alt="">{% endif %}
-    <dl>
-      <dt>Type</dt><dd>{{ ac.get_kind_display }}</dd>
+    <h2>{% icon "list" %} Fiche technique</h2>
+    <dl class="specs">
+      <dt>Type</dt><dd>{{ ac.get_kind_display }}{% if ac.aircraft_type %} · {{ ac.aircraft_type }}{% endif %}</dd>
       <dt>Fabricant / modèle</dt><dd>{{ ac.manufacturer|default:"—" }} {{ ac.model }}</dd>
-      <dt>N° de série</dt><dd>{{ ac.serial_number|default:"—" }}</dd>
+      <dt>N° de série</dt><dd class="mono">{{ ac.serial_number|default:"—" }}</dd>
       <dt>Classe</dt><dd>{{ ac.get_class_mark_display|default:"—" }}</dd>
-      <dt>MTOW</dt><dd>{% if ac.mtow_g %}{{ ac.mtow_g }} g{% else %}—{% endif %}</dd>
-      <dt>AlphaTango</dt><dd>{{ ac.registration_number|default:"—" }}
-        {% if ac.alphatango_status %}· {{ ac.alphatango_status }}{% endif %}
-        {% if ac.alphatango_expires_on %}<br><small>valable jusqu'au {{ ac.alphatango_expires_on|date:"d/m/Y" }}</small>{% endif %}</dd>
-      <dt>Remote ID</dt><dd>{{ ac.remote_id|default:"—" }} {% if ac.electronic_signal %}✓{% endif %}</dd>
-      <dt>Compteurs</dt><dd><b>{{ ac.total_hours_display }}</b> · {{ ac.total_flights }} vols</dd>
+      <dt>Masse</dt><dd>{% if ac.mtow_g %}{{ ac.mtow_g }} g{% endif %} {{ ac.mass_range }}{% if not ac.mtow_g and not ac.mass_range %}—{% endif %}</dd>
+      <dt>N° AlphaTango</dt><dd class="reg">{{ ac.registration_number|default:"—" }}</dd>
+      <dt>Enregistré le</dt><dd>{{ ac.alphatango_registered_on|date:"d/m/Y"|default:"—" }}{% if ac.alphatango_expires_on %} · valable jusqu'au <b>{{ ac.alphatango_expires_on|date:"d/m/Y" }}</b>{% endif %}</dd>
+      <dt>Signalement électronique</dt><dd>{% if ac.electronic_signal %}<span class="pill ok">oui</span>{% else %}<span class="pill">non</span>{% endif %} {{ ac.remote_id }}</dd>
+      <dt>Achat</dt><dd>{{ ac.purchase_date|date:"d/m/Y"|default:"—" }}{% if ac.purchase_price %} · {{ ac.purchase_price }} €{% endif %}</dd>
     </dl>
     {% if ac.notes %}<p class="notes">{{ ac.notes|linebreaksbr }}</p>{% endif %}
     {% if ac.alphatango_data %}
     <details class="notes"><summary>Données AlphaTango (import du {{ ac.alphatango_synced_at|date:"d/m/Y H:i" }})</summary>
-      <dl>{% for k, v in ac.alphatango_data.items %}<dt>{{ k }}</dt><dd>{{ v|default:"—" }}</dd>{% endfor %}</dl>
+      <dl class="specs" style="margin-top:.5rem">{% for k, v in ac.alphatango_data.items %}<dt>{{ k }}</dt><dd class="small">{{ v|fmtval }}</dd>{% endfor %}</dl>
     </details>
     {% endif %}
   </section>
+</div>
 
+<div class="grid2">
   <section class="card">
-    <h2>Maintenance <a class="small" href="{% url 'ops:plan_create' %}?aircraft={{ ac.pk }}&next={{ request.path|urlencode }}">+ plan</a>
+    <h2>{% icon "wrench" %} Maintenance
+      <a class="small" href="{% url 'ops:plan_create' %}?aircraft={{ ac.pk }}&next={{ request.path|urlencode }}">+ plan</a>
       <a class="small" href="{% url 'ops:maintenance_create' %}?aircraft={{ ac.pk }}&next={{ request.path|urlencode }}">+ intervention</a></h2>
     {% for plan, st in plans %}
       <div class="plan">
-        <div><a href="{% url 'ops:plan_edit' plan.pk %}">{{ plan.title }}</a>
-          <small class="muted">{{ st.details }}</small></div>
+        <div><a href="{% url 'ops:plan_edit' plan.pk %}">{{ plan.title }}</a><small class="muted">{{ st.details }}</small></div>
         <div class="bar {% if st.overdue %}danger{% elif st.soon %}warning{% endif %}"><i style="width: {{ st.percent }}%"></i></div>
-        <a class="small" href="{% url 'ops:maintenance_create' %}?aircraft={{ ac.pk }}&plan={{ plan.pk }}&kind=preventive&next={{ request.path|urlencode }}">marquer fait</a>
+        <a class="btn small" href="{% url 'ops:maintenance_create' %}?aircraft={{ ac.pk }}&plan={{ plan.pk }}&kind=preventive&next={{ request.path|urlencode }}">{% icon "check" 14 %} fait</a>
       </div>
     {% empty %}<p class="muted">Aucun plan préventif.</p>{% endfor %}
     {% if records %}<h3>Dernières interventions</h3>
-    <ul class="compact">{% for r in records %}<li>{{ r.date|date:"d/m/Y" }} · {{ r.get_kind_display }} · {{ r.description|truncatechars:80 }}</li>{% endfor %}</ul>{% endif %}
+    <ul class="timeline">{% for r in records %}<li><div class="when">{{ r.date|date:"d/m/Y" }} · {{ r.get_kind_display }}</div>{{ r.description|truncatechars:90 }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+  <section class="card">
+    <h2>{% icon "cpu" %} Firmwares <a class="small" href="{% url 'fleet:firmware_create' %}?aircraft={{ ac.pk }}">+ flash</a></h2>
+    <ul class="list-rows">
+      {% for fw in firmware %}<li>{% icon "cpu" 16 %}<div><a href="{% url 'fleet:firmware_detail' fw.pk %}"><b>{{ fw.version }}</b></a><br><small class="muted">{{ fw.get_target_display }}</small></div>
+        <span class="end small muted">{{ fw.date|date:"d/m/Y" }}{% if fw.config_dump %}<br><span class="pill ok">config</span>{% endif %}</span></li>
+      {% empty %}<li class="muted">Aucune version enregistrée.</li>{% endfor %}
+    </ul>
   </section>
 </div>
 
-<div class="grid2">
+<div class="grid3">
   <section class="card">
-    <h2>Nomenclature ({{ components|length }}) <a class="small" href="{% url 'fleet:component_create' %}?aircraft={{ ac.pk }}&next={{ request.path|urlencode }}">+ composant</a></h2>
-    <table><tbody>
-      {% for c in components %}
-      <tr><td>{{ c.get_category_display }}</td><td><a href="{% url 'fleet:component_edit' c.pk %}?next={{ request.path|urlencode }}">{{ c.brand }} {{ c.reference }}</a>{% if c.quantity > 1 %} ×{{ c.quantity }}{% endif %}</td>
-        <td class="num">{% if c.price %}{{ c.price }} €{% endif %}</td></tr>
-      {% empty %}<tr><td class="muted">Aucun composant référencé.</td></tr>{% endfor %}
-    </tbody></table>
-    {% if bom_total %}<p class="right muted">Total pièces : <b>{{ bom_total }} €</b></p>{% endif %}
-  </section>
-
-  <section class="card">
-    <h2>Firmwares actuels <a class="small" href="{% url 'fleet:firmware_create' %}?aircraft={{ ac.pk }}">+ flash</a></h2>
-    <table><tbody>
-      {% for fw in firmware %}
-      <tr><td>{{ fw.get_target_display }}</td><td><a href="{% url 'fleet:firmware_detail' fw.pk %}"><b>{{ fw.version }}</b></a></td>
-        <td>{{ fw.date|date:"d/m/Y" }}</td><td>{% if fw.config_dump %}config ✓{% endif %}</td></tr>
-      {% empty %}<tr><td class="muted">Aucune version enregistrée.</td></tr>{% endfor %}
-    </tbody></table>
-  </section>
-</div>
-
-<div class="grid2">
-  <section class="card">
-    <h2>Batteries compatibles</h2>
-    <ul class="compact">{% for b in batteries %}<li><a href="{% url 'fleet:battery_edit' b.pk %}">{{ b }}</a> · {{ b.cycles }} cycles · <span class="pill b-{{ b.status }}">{{ b.get_status_display }}</span></li>
-      {% empty %}<li class="muted">Aucune.</li>{% endfor %}</ul>
+    <h2>{% icon "chip" %} Nomenclature <a class="small" href="{% url 'fleet:component_create' %}?aircraft={{ ac.pk }}&next={{ request.path|urlencode }}">+ pièce</a></h2>
+    <ul class="list-rows">
+      {% for c in components %}<li><div><a href="{% url 'fleet:component_edit' c.pk %}?next={{ request.path|urlencode }}">{{ c.brand }} {{ c.reference }}</a>{% if c.quantity > 1 %} ×{{ c.quantity }}{% endif %}<br><small class="muted">{{ c.get_category_display }}</small></div>
+        <span class="end mono small">{% if c.price %}{{ c.price }} €{% endif %}</span></li>
+      {% empty %}<li class="muted">Aucune pièce référencée.</li>{% endfor %}
+    </ul>
+    {% if bom_total %}<p class="right muted">Total : <b>{{ bom_total }} €</b></p>{% endif %}
   </section>
   <section class="card">
-    <h2>Documents</h2>
-    <ul class="compact">{% for d in documents %}<li><a href="{% url 'compliance:document_edit' d.pk %}">{{ d.title }}</a> · {{ d.get_category_display }}{% if d.expires_on %} · exp. {{ d.expires_on|date:"d/m/Y" }}{% endif %}</li>
-      {% empty %}<li class="muted">Aucun document lié.</li>{% endfor %}</ul>
+    <h2>{% icon "battery" %} Batteries</h2>
+    <ul class="list-rows">{% for b in batteries %}<li><a href="{% url 'fleet:battery_edit' b.pk %}">{{ b }}</a><span class="end"><span class="pill b-{{ b.status }}">{{ b.cycles }} cycles</span></span></li>
+      {% empty %}<li class="muted">Aucune batterie associée.</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2>{% icon "file" %} Documents</h2>
+    <ul class="list-rows">{% for d in documents %}<li>{% icon "file" 16 %}<div><a href="{{ d.get_absolute_url }}">{{ d.title }}</a><br><small class="muted">{{ d.get_category_display }}{% if d.expires_on %} · exp. {{ d.expires_on|date:"d/m/Y" }}{% endif %}</small></div>
+      {% if d.file %}<span class="end">{{ d.file|fileview }}</span>{% endif %}</li>
+      {% empty %}<li class="muted">Aucun document. <a href="{% url 'compliance:import' %}">Importer l'extrait AlphaTango</a></li>{% endfor %}</ul>
   </section>
 </div>
 
 <section class="card">
-  <h2>Derniers vols <a class="small" href="{% url 'ops:flight_list' %}?aircraft={{ ac.pk }}">tout voir</a></h2>
-  <table><tbody>
+  <h2>{% icon "log" %} Derniers vols <a class="small" href="{% url 'ops:flight_list' %}?aircraft={{ ac.pk }}">tout voir</a></h2>
+  <div class="tablewrap"><table><tbody>
     {% for f in flights %}<tr><td><a href="{% url 'ops:flight_edit' f.pk %}">{{ f.date|date:"d/m/Y H:i" }}</a></td><td>{{ f.duration_min }} min</td>
-      <td>{{ f.location }}</td><td>{{ f.get_category_display }}</td><td>{{ f.batteries.all|join:", " }}</td><td>{% if f.incident %}⚠ incident{% endif %}</td></tr>
+      <td>{{ f.location }}</td><td>{{ f.get_category_display }}</td><td>{{ f.batteries.all|join:", " }}</td><td>{% if f.incident %}<span class="pill danger">incident</span>{% endif %}</td></tr>
     {% empty %}<tr><td class="muted">Aucun vol.</td></tr>{% endfor %}
-  </tbody></table>
+  </tbody></table></div>
 </section>
 {% endblock %}

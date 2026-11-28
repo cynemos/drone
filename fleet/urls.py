@@ -4,13 +4,14 @@ import difflib
 from django import forms
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 from django.urls import path
 
 from core.crud import Crud, formfield_callback
 from ops.models import Flight
 
 from . import alphatango
-from .models import Aircraft, Battery, Component, Equipment, FirmwareRecord
+from .models import Aircraft, AircraftPhoto, Battery, Component, Equipment, FirmwareRecord
 
 app_name = "fleet"
 
@@ -28,7 +29,14 @@ aircraft_crud = Crud(
     fields=["name", "kind", "manufacturer", "model", "serial_number", "class_mark", "mtow_g", "registration_number",
             "remote_id", "electronic_signal", "alphatango_registered_on", "alphatango_expires_on", "alphatango_status",
             "status", "purchase_date", "purchase_price",
-            "initial_flight_minutes", "initial_flights", "photo", "notes"],
+            "initial_flight_minutes", "initial_flights", "aircraft_type", "mass_range", "notes"],
+    fieldsets=[("Identification", ["name", "kind", "status", "manufacturer", "model", "serial_number"]),
+               ("Réglementation", ["class_mark", "aircraft_type", "mtow_g", "mass_range", "registration_number",
+                                  "alphatango_registered_on", "alphatango_expires_on", "alphatango_status",
+                                  "remote_id", "electronic_signal"]),
+               ("Achat & compteurs", ["purchase_date", "purchase_price", "initial_flight_minutes", "initial_flights"]),
+               ("Notes", ["notes"])],
+    icon="drone",
     columns=[("Nom", "name"), ("Type", "kind"), ("Modèle", "model"), ("Classe", "class_mark"),
              ("Masse (g)", "mtow_g"), ("Heures", "total_hours_display"), ("Vols", "total_flights"), ("Statut", "status")],
     title="Aéronefs", search=["name", "model", "serial_number", "registration_number"], filters=["kind", "status"],
@@ -40,12 +48,12 @@ component_crud = Crud(
             "installed_on", "notes"],
     columns=[("Composant", "category"), ("Marque", "brand"), ("Référence", "reference"), ("Monté sur", "aircraft"),
              ("Qté", "quantity"), ("Prix €", "price"), ("Fournisseur", "supplier")],
-    title="Composants & pièces", search=["reference", "brand", "supplier", "serial_number"], filters=["aircraft", "category"],
+    title="Pièces & composants", icon="chip", search=["reference", "brand", "supplier", "serial_number"], filters=["aircraft", "category"],
 )
 firmware_crud = Crud(
     FirmwareRecord, "firmware", fields=FirmwareForm.Meta.fields, form_class=FirmwareForm,
     columns=[("Date", "date"), ("Aéronef", "aircraft"), ("Cible", "target"), ("Version", "version"), ("Board", "target_name")],
-    title="Firmwares", search=["version", "target_name", "notes"], filters=["aircraft", "target"],
+    title="Firmwares", icon="cpu", search=["version", "target_name", "notes"], filters=["aircraft", "target"],
     detail_url="fleet:firmware_detail",
 )
 battery_crud = Crud(
@@ -54,13 +62,13 @@ battery_crud = Crud(
             "initial_cycles", "internal_resistance_mohm", "status", "notes"],
     columns=[("ID", "label"), ("Marque", "brand"), ("Chimie", "chemistry"), ("S", "cells"), ("mAh", "capacity_mah"),
              ("Cycles", "cycles"), ("RI mΩ", "internal_resistance_mohm"), ("État", "status")],
-    title="Batteries", search=["label", "brand"], filters=["chemistry", "status"],
+    title="Batteries", icon="battery", search=["label", "brand"], filters=["chemistry", "status"],
 )
 equipment_crud = Crud(
     Equipment, "equipment",
     fields=["name", "kind", "brand", "model", "serial_number", "firmware_version", "purchase_date", "notes"],
     columns=[("Nom", "name"), ("Type", "kind"), ("Marque", "brand"), ("Modèle", "model"), ("Firmware", "firmware_version")],
-    title="Radios, lunettes & équipements", search=["name", "brand", "model"], filters=["kind"],
+    title="Radios, lunettes & équipements", icon="radio", search=["name", "brand", "model"], filters=["kind"],
 )
 
 
@@ -75,9 +83,39 @@ def aircraft_detail(request, pk):
         "flights": Flight.objects.filter(aircraft=ac).prefetch_related("batteries")[:10],
         "plans": plans,
         "records": ac.maintenance_records.all()[:10],
+        "photos": ac.photos.all(),
         "documents": ac.documents.all(),
         "bom_total": sum((c.price or 0) * c.quantity for c in ac.components.all()),
     })
+
+
+@require_POST
+def photo_upload(request, pk):
+    ac = get_object_or_404(Aircraft, pk=pk)
+    files = [f for f in request.FILES.getlist("photos") if (f.content_type or "").startswith("image/")][:20]
+    first = not ac.photos.exists()
+    for i, f in enumerate(files):
+        AircraftPhoto.objects.create(aircraft=ac, image=f, is_cover=first and i == 0)
+    messages.success(request, f"{len(files)} photo(s) ajoutée(s).") if files else messages.error(request, "Aucune image reçue.")
+    return redirect(ac)
+
+
+@require_POST
+def photo_action(request, pk):
+    photo = get_object_or_404(AircraftPhoto, pk=pk)
+    ac = photo.aircraft
+    if request.POST.get("action") == "cover":
+        ac.photos.update(is_cover=False)
+        photo.is_cover = True
+        photo.save()
+    elif request.POST.get("action") == "delete":
+        photo.image.delete(save=False)
+        photo.delete()
+        messages.success(request, "Photo supprimée.")
+    elif "caption" in request.POST:
+        photo.caption = request.POST["caption"][:150]
+        photo.save()
+    return redirect(ac)
 
 
 def firmware_detail(request, pk):
@@ -118,6 +156,8 @@ def alphatango_import(request):
 urlpatterns = [
     path("alphatango/", alphatango_import, name="alphatango_import"),
     path("aircraft/<int:pk>/", aircraft_detail, name="aircraft_detail"),
+    path("aircraft/<int:pk>/photos/", photo_upload, name="photo_upload"),
+    path("photo/<int:pk>/", photo_action, name="photo_action"),
     path("firmware/<int:pk>/", firmware_detail, name="firmware_detail"),
     *aircraft_crud.urls(app_name),
     *component_crud.urls(app_name),

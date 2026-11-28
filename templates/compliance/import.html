@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Importer des PDF{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "upload" 14 %} lecture automatique</div><h1>Importer des PDF</h1>
+    <div class="sub">Dépose tes documents officiels en vrac : l'appli reconnaît chaque PDF et remplit les bonnes fiches.</div></div>
+</div>
+
+<div class="form-grid">
+  <div>
+    <form method="post" enctype="multipart/form-data" class="card hud big" hx-boost="false">
+      {% csrf_token %}
+      <input type="file" name="pdfs" accept="application/pdf" multiple data-autosubmit>
+      <p class="muted small" style="text-align:center;margin:.8rem 0 0">Jusqu'à 20 PDF à la fois · seuls les PDF contenant du texte sont lus (pas les scans)</p>
+    </form>
+
+    {% if results %}
+    <section class="card">
+      <h2>{% icon "check" %} Résultat</h2>
+      {% for r in results %}
+      <div class="result {% if r.ok %}ok{% else %}ko{% endif %}">
+        {% if r.ok %}{% icon "check" 20 %}{% else %}{% icon "alert" 20 %}{% endif %}
+        <div style="flex:1">{% for m in r.messages %}<p>{% if forloop.first %}<b>{{ m }}</b>{% else %}{{ m }}{% endif %}</p>{% endfor %}</div>
+        {% if r.url %}<a class="btn small" href="{{ r.url }}">{% icon "eye" 14 %} Voir</a>{% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </div>
+  <aside class="aside-tip">
+    <section class="card">
+      <h2>{% icon "list" %} Documents reconnus</h2>
+      <ul class="list-rows small">
+        <li>{% icon "drone" 16 %}<div><b>Extrait du registre AlphaTango</b><br><span class="muted">crée / complète l'aéronef (n° UAS-FR, modèle, série, masse, dates)</span></div></li>
+        <li>{% icon "tower" 16 %}<div><b>Relevé de situation d'exploitant</b><br><span class="muted">n° FRA, validité, déclarations STS → profil</span></div></li>
+        <li>{% icon "badge" 16 %}<div><b>Attestation A1/A3, A2, CATT, STS</b><br><span class="muted">crée le certificat (n° FRA-RP, dates)</span></div></li>
+        <li>{% icon "badge" 16 %}<div><b>Attestation de formation loisir</b><br><span class="muted">référence, date de formation, fin de validité</span></div></li>
+        <li>{% icon "user" 16 %}<div><b>Fiche auto-entrepreneur URSSAF</b><br><span class="muted">SIRET, NAF, adresse → profil (jamais le n° de sécu)</span></div></li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>{% icon "tower" %} Liste des aéronefs</h2>
+      <p class="small muted">L'export CSV « Mes aéronefs » d'AlphaTango s'importe ici :</p>
+      <a class="btn" href="{% url 'fleet:alphatango_import' %}">{% icon "upload" 16 %} Import CSV AlphaTango</a>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,14 +1,27 @@
-# CYNEPROD
+# CYNEPROD · Moteur !
 
-Application auto-hébergée de gestion d'exploitation pour télépilote professionnel en France :
-drones DJI stabilisés, FPV et FPV « DIY ». En ligne sur https://drone.cyneprod.org.
+> « Silence, on vole. »
 
-Version actuelle : **v2.0.0**
+Application auto-hébergée de gestion d'exploitation drone de **CYNEPROD** (initiales du fondateur + « prod », clin d'œil
+au ciné) : drones DJI stabilisés, FPV et FPV « DIY ». En ligne sur https://drone.cyneprod.org.
+
+« Moteur ! » : l'ordre de tournage au cinéma… et ce qui fait tourner les hélices.
+
+Version actuelle : voir le fichier `VERSION` (affichée en bas de la barre latérale et sur la page de connexion).
+Le nom et le slogan se changent avec `APP_NAME` et `APP_TAGLINE` dans `.env`.
+
+## Interface (v3)
+
+Thème « cockpit » sombre : barre latérale par domaines (Pilotage, Flotte, Atelier, Conformité), horloges locale / UTC,
+tableau de bord avec radar, cartes d'aéronefs avec photo de couverture, formulaires en sections, zones de dépôt de
+fichiers (glisser-déposer), visionneuse PDF intégrée dans les fiches Documents et Certificats. Utilisable au téléphone
+(menu latéral repliable).
 
 ## Fonctionnalités
 
 ### Parc et matériel (V1)
 
+- **Photos** : galerie par aéronef (glisser-déposer de plusieurs photos, légende, photo de couverture affichée sur la carte du drone).
 - **Aéronefs** : type, classe C0–C6 (ou sans marquage / construction privée), masse max au décollage, n° d'enregistrement AlphaTango, Remote ID / signalement électronique, statut (apte, à vérifier, immobilisé, retiré), photo, compteurs d'heures et de vols (y compris les heures antérieures à l'appli).
 - **Pièces et nomenclature DIY** : châssis, FC, ESC, moteurs, VTX, récepteur… avec référence, fournisseur, prix et stock (pièce sans aéronef = pièce de rechange).
 - **Firmwares** : historique Betaflight / INAV / ELRS / BLHeli / AM32 / EdgeTX / VTX / DJI. On colle le `diff all` pour garder la config ; la fiche affiche les différences avec la version précédente.
@@ -52,11 +65,20 @@ Les démarches sont des **rappels**, pas un avis juridique : le télépilote res
 
 ### Lecture automatique des PDF
 
-Seuls les PDF contenant du texte sont lus (pas les scans). Les champs déjà saisis ne sont pas écrasés, sauf demande explicite sur le profil.
+Menu **Importer des PDF** : on dépose ses documents officiels en vrac, l'appli reconnaît chacun et crée ou met à jour
+la bonne fiche (sans doublon en cas de réimport). Formats testés sur de vrais PDF 2026 :
 
-- **Certificats** : joindre le PDF suffit (le type peut rester vide). L'appli reconnaît A1/A3, A2, CATT, attestations pratiques STS-01/02, secourisme, et lit le numéro (FRA-RP-…), l'organisme (DGAC si le document vient de l'aviation civile), la date de délivrance et la date d'expiration. Sans date d'expiration écrite, elle calcule délivrance + 5 ans pour A1/A3, A2 et STS (signalé « à vérifier »). Le nom du titulaire remplit le télépilote du profil s'il est vide.
-- **Documents** : voir « Liaison AlphaTango » ci-dessus ; un extrait exploitant remplit aussi le profil (champs vides).
-- **Profil exploitant** : bouton « Lire le PDF » (extrait exploitant AlphaTango, avis SIRENE, Kbis…) : n° FRA, raison sociale, SIRET, adresse, e-mail, téléphone. Le PDF est archivé dans Documents.
+| Document | Ce qui est rempli |
+|---|---|
+| Extrait du registre AlphaTango (aéronef) | Document + aéronef créé ou complété : n° UAS-FR, constructeur, modèle, n° de série, type, plage de masse, signalement électronique, dates d'enregistrement et de fin de validité |
+| Relevé de situation d'exploitant UAS | Profil : n° FRA…, SIREN, dates de validité, déclaration STS ; document archivé |
+| Attestation A1/A3 (examen en ligne DGAC) | Certificat : n° FRA-RP-…, fin de validité, délivrance déduite (− 5 ans) |
+| Attestation de suivi de formation (loisir) | Certificat : référence, date de formation, fin de validité |
+| Fiche auto-entrepreneur URSSAF | Profil : nom, SIRET, NAF, date d'immatriculation, adresse |
+| A2, CATT, attestations pratiques STS | Certificat (reconnaissance par mots-clés) |
+
+Le n° de sécurité sociale, la date et le lieu de naissance ne sont jamais enregistrés. Les PDF scannés (images) ne sont
+pas lus. Joindre un PDF directement dans un formulaire Certificat ou Document fonctionne aussi.
 
 ### Profil exploitant
 

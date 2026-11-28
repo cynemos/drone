@@ -67,6 +67,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.alerts_badge",
+                "core.context_processors.app_info",
             ],
         },
     },
@@ -114,6 +115,11 @@ if env_bool("DJANGO_BEHIND_PROXY", False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# App identity: version from the VERSION file (bumped at each release), fun name configurable
+APP_VERSION = (BASE_DIR / "VERSION").read_text(encoding="utf-8").strip() if (BASE_DIR / "VERSION").exists() else "dev"
+APP_NAME = os.environ.get("APP_NAME", "Moteur !")
+APP_TAGLINE = os.environ.get("APP_TAGLINE", "Silence, on vole.")
 
 # Alerts
 ALERT_DAYS_BEFORE_EXPIRY = int(os.environ.get("ALERT_DAYS_BEFORE_EXPIRY", "60"))

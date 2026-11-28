@@ -37,7 +37,13 @@ class OperatorProfile(models.Model):
     legal_name = models.CharField("nom / raison sociale", max_length=150, blank=True)
     pilot_name = models.CharField("télépilote", max_length=150, blank=True)
     siret = models.CharField("SIRET", max_length=20, blank=True)
+    siren = models.CharField("SIREN", max_length=12, blank=True)
+    naf = models.CharField("code NAF / activité", max_length=120, blank=True)
+    activity_start = models.DateField("début d'activité", null=True, blank=True)
     operator_number = models.CharField("n° d'exploitant UAS (FRA…)", max_length=50, blank=True)
+    operator_registered_on = models.DateField("exploitant enregistré le", null=True, blank=True)
+    operator_expires_on = models.DateField("enregistrement exploitant valable jusqu'au", null=True, blank=True)
+    sts_declaration = models.BooleanField("déclaration STS valide", null=True, blank=True)
     address = models.TextField("adresse", blank=True)
     phone = models.CharField("téléphone", max_length=30, blank=True)
     email = models.EmailField("e-mail", blank=True)
@@ -65,6 +71,7 @@ class Certificate(ExpiringMixin):
         CATT = "CATT", "CATT – certificat théorique télépilote (STS)"
         STS01 = "STS-01", "Attestation pratique STS-01"
         STS02 = "STS-02", "Attestation pratique STS-02"
+        LOISIR = "loisir", "Attestation de suivi de formation (télépilote loisir)"
         LEGACY = "legacy", "Ancien titre national (théorique / attestation de suivi)"
         RADIO = "radio", "Certificat radio / phraséologie"
         FIRST_AID = "first_aid", "Secourisme"
@@ -74,7 +81,8 @@ class Certificate(ExpiringMixin):
     number = models.CharField("numéro", max_length=100, blank=True)
     issuer = models.CharField("délivré par", max_length=150, blank=True, help_text="DGAC, organisme de formation…")
     issued_on = models.DateField("délivré le", null=True, blank=True)
-    file = models.FileField("scan / PDF", upload_to="certificates/", blank=True)
+    file = models.FileField("PDF du certificat", upload_to="certificates/", blank=True)
+    extracted = models.JSONField("données lues dans le PDF", default=dict, blank=True, editable=False)
     notes = models.TextField(blank=True)
 
     class Meta:
@@ -85,7 +93,9 @@ class Certificate(ExpiringMixin):
         return self.get_kind_display() + (f" n° {self.number}" if self.number else "")
 
     def get_absolute_url(self):
-        return reverse("compliance:certificate_list")
+        return reverse("compliance:certificate_detail", args=[self.pk])
+
+    get_detail_url = get_absolute_url
 
 
 class Document(ExpiringMixin):
@@ -96,6 +106,7 @@ class Document(ExpiringMixin):
         MANEX = "manex", "MANEX / manuel d'exploitation"
         DECLARATION = "declaration", "Déclaration d'activité / STS"
         AUTHORISATION = "authorisation", "Autorisation (préfecture, CTR, militaire…)"
+        COMPANY = "company", "Entreprise (URSSAF, Kbis, SIRENE)"
         INVOICE = "invoice", "Facture d'achat"
         MANUAL = "manual", "Notice constructeur"
         OTHER = "other", "Autre"
@@ -118,4 +129,6 @@ class Document(ExpiringMixin):
         return self.title
 
     def get_absolute_url(self):
-        return reverse("compliance:document_list")
+        return reverse("compliance:document_detail", args=[self.pk])
+
+    get_detail_url = get_absolute_url

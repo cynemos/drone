@@ -1,0 +1,26 @@
+{% extends "core/crud_list.html" %}{% load cyne %}
+{% block extra_actions %}<a class="btn ghost" href="{% url 'fleet:alphatango_import' %}">{% icon "tower" 16 %} Import AlphaTango</a>{% endblock %}
+{% block results %}
+<div class="fleet-grid">
+  {% for ac in object_list %}
+  <a class="card ac-card" href="{{ ac.get_absolute_url }}">
+    <div class="ac-visual">
+      {% with c=ac.cover %}{% if c %}<img src="{{ c.url }}" alt="" loading="lazy">{% else %}{% icon "drone" 84 %}{% endif %}{% endwith %}
+      <div class="tagline"><span class="pill {{ ac.status }}">{{ ac.get_status_display }}</span>
+        {% if ac.class_mark %}<span class="pill">{{ ac.class_mark }}</span>{% endif %}</div>
+    </div>
+    <div class="ac-body">
+      <div class="ac-title"><div><h3>{{ ac.name }}</h3><div class="model">{{ ac.get_kind_display }}{% if ac.model %} · {{ ac.manufacturer }} {{ ac.model }}{% endif %}</div></div>
+        <span class="led {{ ac.status }}"></span></div>
+      <div class="reg">{{ ac.registration_number|default:"— non enregistré —" }}</div>
+      <div class="ac-stats">
+        <div>{{ ac.total_flight_minutes|minutes_hm }}<small>heures</small></div>
+        <div>{{ ac.total_flights }}<small>vols</small></div>
+        <div>{{ ac|massshort }}<small>masse</small></div>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+  <a class="card add-card" href="{{ create_url }}"><div>{% icon "plus" 40 %}<p>Ajouter un aéronef</p></div></a>
+</div>
+{% endblock %}

@@ -1,4 +1,10 @@
+from django.conf import settings
+
 from .alerts import collect_alerts
+
+
+def app_info(request):
+    return {"app_version": settings.APP_VERSION, "app_name": settings.APP_NAME, "app_tagline": settings.APP_TAGLINE}
 
 
 def alerts_badge(request):

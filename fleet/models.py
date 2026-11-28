@@ -33,7 +33,9 @@ class Aircraft(models.Model):
     model = models.CharField("modèle", max_length=100, blank=True)
     serial_number = models.CharField("n° de série", max_length=100, blank=True)
     class_mark = models.CharField("classe", max_length=10, choices=ClassMark.choices, blank=True)
+    aircraft_type = models.CharField("type d'aéronef", max_length=50, blank=True, help_text="ex. Multirotors (AlphaTango)")
     mtow_g = models.PositiveIntegerField("masse max au décollage (g)", null=True, blank=True)
+    mass_range = models.CharField("plage de masse", max_length=50, blank=True, help_text="ex. 0 < M < 800 g (AlphaTango)")
     registration_number = models.CharField(
         "n° d'enregistrement AlphaTango", max_length=100, blank=True,
         help_text="Obligatoire au-delà de 800 g (enregistrement aéronef)",
@@ -80,12 +82,35 @@ class Aircraft(models.Model):
         m = self.total_flight_minutes
         return f"{m // 60} h {m % 60:02d}"
 
+    @property
+    def cover(self):
+        """Image to show on cards: cover photo, else first gallery photo, else the legacy single photo."""
+        p = self.photos.first()
+        if p:
+            return p.image
+        return self.photo or None
+
     def latest_firmware(self):
         """Latest firmware record per target."""
         latest = {}
         for fw in self.firmware_records.order_by("target", "-date", "-pk"):
             latest.setdefault(fw.target, fw)
         return list(latest.values())
+
+
+class AircraftPhoto(models.Model):
+    aircraft = models.ForeignKey(Aircraft, related_name="photos", on_delete=models.CASCADE)
+    image = models.ImageField("photo", upload_to="aircraft/%Y/")
+    caption = models.CharField("légende", max_length=150, blank=True)
+    is_cover = models.BooleanField("photo de couverture", default=False)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "photo"
+        ordering = ["-is_cover", "-uploaded_at"]
+
+    def __str__(self):
+        return self.caption or self.image.name.rsplit("/", 1)[-1]
 
 
 class Component(models.Model):

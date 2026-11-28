@@ -1,0 +1,9 @@
+{% load cyne %}<div class="field {% if field.errors %}has-error{% endif %} {% if field.field.widget.input_type == 'checkbox' %}check{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+  {% if field.field.widget.input_type == 'file' and field.value %}
+    <div class="current-file">Fichier actuel : {{ field.value|fileview }} <span class="mono">{{ field.value|basename }}</span></div>
+  {% endif %}
+  {{ field }}
+  {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+  {{ field.errors }}
+</div>

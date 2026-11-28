@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon icon 14 %} {{ verbose }}</div><h1>{{ object }}</h1>
+    {% if object.expires_on %}<div class="sub">
+      {% if object.expiry_state == "expired" %}<span class="pill danger">expiré depuis {{ object.days_left|stringformat:"d"|slice:"1:" }} j</span>
+      {% elif object.expiry_state == "soon" %}<span class="pill warn">expire dans {{ object.days_left }} j</span>
+      {% else %}<span class="pill ok">valide encore {{ object.days_left }} j</span>{% endif %}
+      jusqu'au {{ object.expires_on|date:"d/m/Y" }}</div>{% endif %}
+  </div>
+  <div class="actions">
+    {% for f in files %}<a class="btn ghost" href="{{ f.url }}" target="_blank" rel="noopener" hx-boost="false">{% icon "download" 16 %} Ouvrir le fichier</a>{% endfor %}
+    <a class="btn" href="{{ edit_url }}">{% icon "edit" 16 %} Modifier</a>
+    <a class="btn ghost" href="{{ list_url }}">← {{ title }}</a>
+  </div>
+</div>
+<div class="form-grid">
+  <div>
+    {% for f in files %}
+      {% if f|is_pdf %}<iframe class="viewer" src="{{ f.url }}#view=FitH" title="{{ f|basename }}"></iframe>
+      {% elif f|is_image %}<img class="viewer-img" src="{{ f.url }}" alt="">
+      {% else %}<div class="card">{{ f|fileview }}</div>{% endif %}
+    {% empty %}
+      <div class="card empty">{% icon "file" 40 %}<p>Aucun fichier joint.</p><a class="btn primary" href="{{ edit_url }}">{% icon "upload" 16 %} Joindre un PDF</a></div>
+    {% endfor %}
+  </div>
+  <aside>
+    <section class="card hud">
+      <h2>{% icon "list" %} Fiche</h2>
+      <dl class="specs">{% for label, value, is_file in rows %}{% if not is_file %}<dt>{{ label|capfirst }}</dt><dd>{{ value|fmtval }}</dd>{% endif %}{% endfor %}</dl>
+    </section>
+    {% if extracted %}
+    <section class="card">
+      <details><summary>Données lues dans le PDF</summary>
+        <dl class="specs" style="margin-top:.6rem">{% for k, v in extracted.items %}<dt>{{ k }}</dt><dd class="mono small">{{ v }}</dd>{% endfor %}</dl>
+      </details>
+    </section>
+    {% endif %}
+    <a class="btn danger" href="{{ delete_url }}">{% icon "trash" 16 %} Supprimer</a>
+  </aside>
+</div>
+{% endblock %}

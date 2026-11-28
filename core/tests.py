@@ -83,3 +83,33 @@ class SmokeTests(TestCase):
         r = self.client.post(reverse("fleet:aircraft_delete", args=[self.ac.pk]))
         self.assertEqual(r.status_code, 302)
         self.assertTrue(Aircraft.objects.filter(pk=self.ac.pk).exists())
+
+
+class PhotoTests(TestCase):
+    def test_upload_cover_delete(self):
+        import io
+        import tempfile
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from PIL import Image
+
+        def img(name):
+            buf = io.BytesIO()
+            Image.new("RGB", (40, 30), "teal").save(buf, "JPEG")
+            return SimpleUploadedFile(name, buf.getvalue(), content_type="image/jpeg")
+
+        with override_settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            self.client.force_login(User.objects.create_user("p", password="x" * 14))
+            ac = Aircraft.objects.create(name="Quad")
+            r = self.client.post(reverse("fleet:photo_upload", args=[ac.pk]), {"photos": [img("a.jpg"), img("b.jpg")]})
+            self.assertEqual(r.status_code, 302)
+            self.assertEqual(ac.photos.count(), 2)
+            first, second = ac.photos.order_by("pk")
+            self.assertTrue(first.is_cover)
+            self.client.post(reverse("fleet:photo_action", args=[second.pk]), {"action": "cover"})
+            self.assertEqual(ac.photos.get(is_cover=True), second)
+            self.assertEqual(ac.cover, second.image)
+            self.assertContains(self.client.get(reverse("fleet:aircraft_list")), second.image.url)
+            self.client.post(reverse("fleet:photo_action", args=[first.pk]), {"action": "delete"})
+            self.assertEqual(ac.photos.count(), 1)

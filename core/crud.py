@@ -1,4 +1,4 @@
-"""Small generic CRUD layer so each model only declares fields, columns and filters."""
+"""Small generic CRUD layer so each model only declares fields, columns, sections and filters."""
 
 from dataclasses import dataclass, field
 from functools import reduce
@@ -11,7 +11,7 @@ from django.db.models import ProtectedError, Q
 from django.forms import modelform_factory
 from django.shortcuts import redirect
 from django.urls import path, reverse, reverse_lazy
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 
 def formfield_callback(db_field, **kwargs):
@@ -23,7 +23,29 @@ def formfield_callback(db_field, **kwargs):
         kwargs["widget"] = forms.Textarea(attrs={"rows": 3})
     elif isinstance(db_field, models.ManyToManyField):
         kwargs["widget"] = forms.CheckboxSelectMultiple
+    elif isinstance(db_field, models.FileField):
+        kwargs["widget"] = forms.FileInput(attrs={"class": "dropzone-input"})
     return db_field.formfield(**kwargs)
+
+
+def detail_rows(obj, exclude=()):
+    """(label, value, is_file) for every concrete field of obj, for generic detail pages."""
+    rows = []
+    for f in obj._meta.get_fields():
+        if f.auto_created or f.name in exclude or f.name in ("id", "extracted", "alphatango_data"):
+            continue
+        if f.many_to_many:
+            val = ", ".join(str(o) for o in getattr(obj, f.name).all())
+        elif f.choices:
+            val = getattr(obj, f"get_{f.name}_display")()
+        elif f.is_relation and not f.concrete:
+            continue
+        else:
+            val = getattr(obj, f.name, None)
+        if val in ("", None) or (isinstance(f, models.FileField) and not val):
+            continue
+        rows.append((f.verbose_name, val, isinstance(f, models.FileField)))
+    return rows
 
 
 @dataclass
@@ -36,9 +58,12 @@ class Crud:
     search: list = field(default_factory=list)
     filters: list = field(default_factory=list)  # field names filterable via ?field=value
     form_class: type = None
-    detail_url: str = None          # url name for row link; default: edit
+    detail_url: str = None          # url name for row link; default: detail if detail=True, else edit
     queryset_hook: object = None    # callable(qs) -> qs
     after_save: object = None       # callable(obj, form) -> list of info messages
+    fieldsets: list = None          # [(section title, [fields])]; default: one section
+    detail: bool = False            # generic detail page with file preview
+    icon: str = "list"
 
     def get_form_class(self):
         return self.form_class or modelform_factory(self.model, fields=self.fields, formfield_callback=formfield_callback)
@@ -53,13 +78,16 @@ class Crud:
 
             def get_context_data(self, **kw):
                 ctx = super().get_context_data(**kw)
-                ctx.update(crud=cfg, title=cfg.title, verbose=verbose,
+                ctx.update(crud=cfg, title=cfg.title, verbose=verbose, icon=cfg.icon,
                            list_url=reverse(ns("list")), create_url=reverse(ns("create")))
                 return ctx
 
         class List(Base, ListView):
             template_name = "core/crud_list.html"
             paginate_by = 50
+
+            def get_template_names(self):
+                return [f"{cfg.model._meta.app_label}/{cfg.name}_list.html", self.template_name]
 
             def get_queryset(self):
                 qs = super().get_queryset()
@@ -87,8 +115,9 @@ class Crud:
                         continue
                     filters.append({"name": f, "label": fld.verbose_name, "options": opts,
                                     "current": self.request.GET.get(f, "")})
-                ctx.update(filters=filters, q=self.request.GET.get("q", ""),
-                           row_url=cfg.detail_url or ns("edit"))
+                row_url = cfg.detail_url or (ns("detail") if cfg.detail else ns("edit"))
+                ctx.update(filters=filters, q=self.request.GET.get("q", ""), row_url=row_url,
+                           total=self.get_queryset().count())
                 return ctx
 
         class FormMixin(Base):
@@ -96,6 +125,18 @@ class Crud:
 
             def get_form_class(self):
                 return cfg.get_form_class()
+
+            def get_context_data(self, **kw):
+                ctx = super().get_context_data(**kw)
+                form = ctx["form"]
+                sets = cfg.fieldsets or [("", list(form.fields))]
+                used = {f for _, fs in sets for f in fs}
+                rest = [f for f in form.fields if f not in used]
+                sections = [(t, [form[f] for f in fs if f in form.fields]) for t, fs in sets]
+                if rest:
+                    sections.append(("Autres", [form[f] for f in rest]))
+                ctx["sections"] = sections
+                return ctx
 
             def form_valid(self, form):
                 messages.success(self.request, f"{verbose.capitalize()} enregistré(e).")
@@ -123,6 +164,21 @@ class Crud:
             def get_context_data(self, **kw):
                 ctx = super().get_context_data(**kw)
                 ctx["delete_url"] = reverse(ns("delete"), args=[self.object.pk])
+                if cfg.detail:
+                    ctx["detail_link"] = reverse(ns("detail"), args=[self.object.pk])
+                return ctx
+
+        class Detail(Base, DetailView):
+            template_name = "core/crud_detail.html"
+
+            def get_context_data(self, **kw):
+                ctx = super().get_context_data(**kw)
+                o = self.object
+                ctx.update(rows=detail_rows(o), edit_url=reverse(ns("edit"), args=[o.pk]),
+                           delete_url=reverse(ns("delete"), args=[o.pk]),
+                           files=[getattr(o, f.name) for f in o._meta.fields
+                                  if isinstance(f, models.FileField) and getattr(o, f.name)],
+                           extracted=getattr(o, "extracted", None))
                 return ctx
 
         class Delete(Base, DeleteView):
@@ -138,9 +194,12 @@ class Crud:
                 messages.success(self.request, f"{verbose.capitalize()} supprimé(e).")
                 return resp
 
-        return [
+        urls = [
             path(f"{cfg.name}/", List.as_view(), name=f"{cfg.name}_list"),
             path(f"{cfg.name}/ajouter/", Create.as_view(), name=f"{cfg.name}_create"),
             path(f"{cfg.name}/<int:pk>/modifier/", Update.as_view(), name=f"{cfg.name}_edit"),
             path(f"{cfg.name}/<int:pk>/supprimer/", Delete.as_view(), name=f"{cfg.name}_delete"),
         ]
+        if cfg.detail:
+            urls.append(path(f"{cfg.name}/<int:pk>/", Detail.as_view(), name=f"{cfg.name}_detail"))
+        return urls

@@ -1,6 +1,6 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load cyne %}
 {% block title %}Alertes{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Alertes</h1></div>
-<div class="card">{% include "core/_alerts.html" %}</div>
+<div class="pagehead"><div><div class="eyebrow">{% icon "alert" 14 %} pré-vol</div><h1>Alertes</h1></div></div>
+<div class="card hud">{% include "core/_alerts.html" %}</div>
 {% endblock %}

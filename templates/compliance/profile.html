@@ -1,25 +1,48 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load cyne %}
 {% block title %}Profil exploitant{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Profil exploitant</h1></div>
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "user" 14 %} exploitant UAS · auto-entreprise</div>
+    <h1>{{ object.trade_name }}</h1>
+    <div class="sub">{{ object.legal_name }}{% if object.siret %} · SIRET <span class="mono">{{ object.siret }}</span>{% endif %}
+      {% if object.operator_number %} · <span class="reg">{{ object.operator_number }}</span>{% endif %}</div></div>
+</div>
 
-<form method="post" enctype="multipart/form-data" class="card form" hx-boost="false">
-  {% csrf_token %}
-  <h2>Remplir depuis un PDF</h2>
-  <p class="muted">Extrait d'enregistrement exploitant AlphaTango, avis de situation SIRENE, Kbis… Le n° FRA, la raison sociale,
-    le SIRET, l'adresse et les coordonnées trouvés remplacent les valeurs actuelles. Le PDF est archivé dans Documents.</p>
-  <div class="filters"><input type="file" name="pdf" accept="application/pdf" required>
-    <button class="btn primary" type="submit">Lire le PDF</button></div>
-</form>
+<div class="kpis">
+  <div class="kpi"><div class="label">{% icon "tower" 14 %} Exploitant UAS</div>
+    <div class="value" style="font-size:1.25rem">{{ object.operator_number|default:"—" }}</div>
+    <div class="foot">{% if object.operator_expires_on %}valable jusqu'au {{ object.operator_expires_on|date:"d/m/Y" }}{% else %}validité inconnue{% endif %}</div></div>
+  <div class="kpi"><div class="label">{% icon "badge" 14 %} Déclaration STS</div>
+    <div class="value" style="font-size:1.25rem">{% if object.sts_declaration %}valide{% elif object.sts_declaration is False %}aucune{% else %}—{% endif %}</div>
+    <div class="foot">d'après le relevé AlphaTango</div></div>
+  <div class="kpi"><div class="label">{% icon "calendar" 14 %} Activité</div>
+    <div class="value" style="font-size:1.25rem">{{ object.activity_start|date:"d/m/Y"|default:"—" }}</div>
+    <div class="foot">{{ object.naf|default:"code NAF ?"|truncatechars:40 }}</div></div>
+</div>
 
-<form method="post" class="card form">
-  {% csrf_token %}
-  {% for field in form %}
-    <div class="field {% if field.errors %}has-error{% endif %}">
-      <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>
-      {{ field }}{{ field.errors }}
-    </div>
-  {% endfor %}
-  <div class="actions"><button class="btn primary" type="submit">Enregistrer</button></div>
-</form>
+<div class="form-grid">
+  <form method="post">
+    {% csrf_token %}
+    {% for title, fields in sets %}
+    <section class="card">
+      <div class="section-title">{{ title }}</div>
+      <div class="fields">{% for field in fields %}{% include "core/_field.html" %}{% endfor %}</div>
+    </section>
+    {% endfor %}
+    <div class="form-actions"><span></span><button class="btn primary" type="submit">{% icon "check" 16 %} Enregistrer</button></div>
+  </form>
+  <aside class="aside-tip">
+    <form method="post" enctype="multipart/form-data" class="card hud" hx-boost="false">
+      {% csrf_token %}
+      <h2>{% icon "upload" %} Remplir depuis un PDF</h2>
+      <p class="small muted">Relevé de situation d'exploitant AlphaTango ou fiche auto-entrepreneur URSSAF : les valeurs lues sont enregistrées et le PDF archivé.</p>
+      <input type="file" name="pdf" accept="application/pdf" data-autosubmit>
+    </form>
+    <section class="card">
+      <h2>{% icon "file" %} Justificatifs</h2>
+      <ul class="list-rows">{% for d in docs %}<li><a href="{{ d.get_absolute_url }}">{{ d.title }}</a><span class="end">{{ d.file|fileview }}</span></li>
+        {% empty %}<li class="muted small">Aucun document exploitant.</li>{% endfor %}</ul>
+    </section>
+  </aside>
+</div>
 {% endblock %}

@@ -1,31 +1,34 @@
-{% extends "base.html" %}
-{% block title %}{% if object %}{{ object }}{% else %}Nouveau {{ verbose }}{% endif %}{% endblock %}
+{% extends "base.html" %}{% load cyne %}
+{% block title %}{% if object.pk %}{{ object }}{% else %}Nouveau {{ verbose }}{% endif %}{% endblock %}
 {% block content %}
 <div class="pagehead">
-  <h1>{% if object.pk %}{{ object }}{% else %}Ajouter : {{ verbose }}{% endif %}</h1>
-  <a href="{{ list_url }}">← {{ title }}</a>
-</div>
-<form method="post" enctype="multipart/form-data" class="card form">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
-  {% if form.latitude and form.radius_m %}
-  <div class="field">
-    <label>Zone d'évolution <small>clic sur la carte pour placer le point ; couche « Restrictions drones » DGAC/IGN</small></label>
-    <div class="missionmap" data-editable="1"></div>
-    <button type="button" class="btn small" id="geocode-btn">Localiser l'adresse</button>
-  </div>
-  {% endif %}
-  {% for field in form %}
-    <div class="field {% if field.errors %}has-error{% endif %} {% if field.field.widget.input_type == 'checkbox' %}check{% endif %}">
-      <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if field.field.required %} *{% endif %}</label>
-      {{ field }}
-      {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-      {{ field.errors }}
-    </div>
-  {% endfor %}
+  <div><div class="eyebrow">{% icon icon|default:"edit" 14 %} {% if object.pk %}modifier{% else %}nouveau{% endif %} · {{ verbose }}</div>
+    <h1>{% if object.pk %}{{ object }}{% else %}{{ verbose|capfirst }}{% endif %}</h1></div>
   <div class="actions">
-    <button class="btn primary" type="submit">Enregistrer</button>
-    {% if delete_url %}<a class="btn danger" href="{{ delete_url }}">Supprimer</a>{% endif %}
+    {% if detail_link %}<a class="btn ghost" href="{{ detail_link }}">{% icon "eye" 16 %} Voir</a>{% endif %}
+    <a class="btn ghost" href="{{ list_url }}">← {{ title }}</a>
+  </div>
+</div>
+<form method="post" enctype="multipart/form-data" {% if form.is_multipart %}hx-boost="false"{% endif %}>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="flash error">{{ form.non_field_errors }}</div>{% endif %}
+  {% if form.latitude and form.radius_m %}
+  <section class="card hud">
+    <div class="section-title">Zone d'évolution</div>
+    <div class="missionmap" data-editable="1"></div>
+    <div class="toolbar" style="margin:0"><button type="button" class="btn small" id="geocode-btn">{% icon "search" 14 %} Localiser l'adresse</button>
+      <span class="muted small">Clic sur la carte pour placer le point · couche « Restrictions drones » DGAC/IGN</span></div>
+  </section>
+  {% endif %}
+  {% for title, fields in sections %}
+  <section class="card">
+    {% if title %}<div class="section-title">{{ title }}</div>{% endif %}
+    <div class="fields">{% for field in fields %}{% include "core/_field.html" %}{% endfor %}</div>
+  </section>
+  {% endfor %}
+  <div class="form-actions">
+    <div>{% if delete_url %}<a class="btn danger" href="{{ delete_url }}">{% icon "trash" 16 %} Supprimer</a>{% endif %}</div>
+    <button class="btn primary" type="submit">{% icon "check" 16 %} Enregistrer</button>
   </div>
 </form>
 {% endblock %}
