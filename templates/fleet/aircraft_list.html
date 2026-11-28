@@ -5,7 +5,7 @@
   {% for ac in object_list %}
   <a class="card ac-card" href="{{ ac.get_absolute_url }}">
     <div class="ac-visual">
-      {% with c=ac.cover %}{% if c %}<img src="{{ c.url }}" alt="" loading="lazy">{% else %}{% icon "drone" 84 %}{% endif %}{% endwith %}
+      {% with c=ac.card_url %}{% if c %}<img src="{{ c }}" alt="" loading="lazy">{% else %}{% icon "drone" 84 %}{% endif %}{% endwith %}
       <div class="tagline"><span class="pill {{ ac.status }}">{{ ac.get_status_display }}</span>
         {% if ac.class_mark %}<span class="pill">{{ ac.class_mark }}</span>{% endif %}</div>
     </div>

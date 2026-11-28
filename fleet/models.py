@@ -92,6 +92,11 @@ class Aircraft(models.Model):
             return p.image
         return self.photo or None
 
+    def card_url(self):
+        """Uniform 16:10 picture on black for the fleet cards."""
+        from .thumbs import card_url
+        return card_url(self.cover)
+
     def latest_firmware(self):
         """Latest firmware record per target."""
         latest = {}

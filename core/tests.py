@@ -110,6 +110,6 @@ class PhotoTests(TestCase):
             self.client.post(reverse("fleet:photo_action", args=[second.pk]), {"action": "cover"})
             self.assertEqual(ac.photos.get(is_cover=True), second)
             self.assertEqual(ac.cover, second.image)
-            self.assertContains(self.client.get(reverse("fleet:aircraft_list")), second.image.url)
+            self.assertContains(self.client.get(reverse("fleet:aircraft_list")), ac.card_url())
             self.client.post(reverse("fleet:photo_action", args=[first.pk]), {"action": "delete"})
             self.assertEqual(ac.photos.count(), 1)
