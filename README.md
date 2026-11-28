@@ -7,7 +7,7 @@ au ciné) : drones DJI stabilisés, FPV et FPV « DIY ». En ligne sur https://d
 
 « Moteur ! » : l'ordre de tournage au cinéma… et ce qui fait tourner les hélices.
 
-Version actuelle : **5.3.0** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
+Version actuelle : **5.4.0** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
 
 En bref, l'appli couvre toute l'activité :
 
@@ -245,22 +245,24 @@ Les échecs et un bilan du lundi partent sur le canal ntfy de `~/.config/lambret
 
 `./backup.sh` est une alternative simple pour un autre serveur (dossier local `backups/`, 30 jours).
 
-### E-mails aux clients
+### Paramètres, e-mails et alertes
 
-Les devis, factures, relances et liens de livraison partent par SMTP. Sans réglage, l'appli n'envoie rien
-(les messages sont seulement écrits dans les logs du conteneur). Dans `.env` :
+Menu *Réglages → Paramètres* (`/parametres/`) :
 
-```sh
-EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-EMAIL_HOST=smtp.example.org
-EMAIL_PORT=587                        # TLS par défaut (EMAIL_USE_TLS=1)
-EMAIL_HOST_USER=...
-EMAIL_HOST_PASSWORD=...
-DEFAULT_FROM_EMAIL=cyneprod@cyneprod.org
-SITE_URL=https://drone.cyneprod.org   # adresse des liens publics (devis, livraisons)
-```
+- **E-mail (SMTP)** : serveur, port, sécurité (STARTTLS ou SSL), identifiant, mot de passe, adresse d'expédition,
+  adresse de réponse, copie cachée à soi-même. Pré-réglages Gmail, Outlook, OVH, IONOS, Infomaniak, Orange, Free et
+  bouton **e-mail de test** (le message d'erreur du serveur s'affiche en cas d'échec). Gmail et Outlook demandent un
+  mot de passe d'application. Le mot de passe est **chiffré en base** avec une clé dérivée de `DJANGO_SECRET_KEY`
+  et n'est jamais réaffiché ; si cette clé change, il faut le saisir à nouveau.
+- **Alertes** : canal ntfy, adresses du récapitulatif quotidien, délai d'alerte avant échéance, seuil de cycles batterie.
+- **Appli** : adresse publique (liens envoyés aux clients), nom et slogan.
 
-Puis `docker compose up -d`. Les relances automatiques s'activent dans *Compta micro → Paramètres*.
+Sans serveur SMTP, aucun e-mail ne part (ils sont seulement écrits dans les logs du conteneur). Les réglages de la
+page priment sur `.env` ; les variables `EMAIL_*`, `NTFY_URL`, `ALERT_EMAIL_TO`, `SITE_URL`, `APP_NAME` restent
+utilisées quand le champ correspondant de la page est vide. Les relances automatiques s'activent dans les
+paramètres micro-entreprise.
+
+Menu *Réglages → Aide* : notice d'utilisation complète de l'appli. *À propos* : version et sources des données.
 
 ### Alertes
 

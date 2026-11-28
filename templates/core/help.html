@@ -1,0 +1,223 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Aide{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "log" 14 %} notice d'utilisation</div><h1>Aide</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'about' %}">À propos</a>
+    <a class="btn ghost" href="{% url 'app_settings' %}">{% icon "wrench" 16 %} Paramètres</a></div>
+</div>
+
+<div class="help">
+<nav class="card help-toc">
+  <div class="section-title">Sommaire</div>
+  <ol>
+    <li><a href="#demarrage">Premiers pas</a></li>
+    <li><a href="#tableau">Tableau de bord et alertes</a></li>
+    <li><a href="#flotte">Flotte et matériel</a></li>
+    <li><a href="#vols">Carnet de vol et logs</a></li>
+    <li><a href="#missions">Missions et autorisations</a></li>
+    <li><a href="#securite">Sécurité des vols</a></li>
+    <li><a href="#atelier">Maintenance</a></li>
+    <li><a href="#conformite">Conformité et documents</a></li>
+    <li><a href="#business">Clients, devis et factures</a></li>
+    <li><a href="#compta">Compta micro-entreprise</a></li>
+    <li><a href="#production">Production vidéo</a></li>
+    <li><a href="#terrain">Sur le terrain (hors ligne)</a></li>
+    <li><a href="#reglages">Paramètres</a></li>
+    <li><a href="#faq">Questions fréquentes</a></li>
+  </ol>
+</nav>
+
+<section class="card" id="demarrage">
+  <div class="section-title">1 · Premiers pas</div>
+  <p>L'appli regroupe toute l'activité de télépilote : le matériel, les vols, la réglementation, les clients et la
+    production. Le menu de gauche suit ces domaines : <b>Pilotage</b>, <b>Business</b>, <b>Flotte</b>, <b>Atelier</b>,
+    <b>Conformité</b>. Sur téléphone, le menu s'ouvre avec le bouton ☰ en haut à gauche.</p>
+  <p>Ordre conseillé pour démarrer :</p>
+  <ol>
+    <li><a href="{% url 'compliance:profile' %}">Profil exploitant</a> : nom commercial, SIRET, n° d'exploitant UAS, adresse.
+      Ces informations apparaissent sur les dossiers de mission, les devis et les factures.</li>
+    <li><a href="{% url 'compliance:import' %}">Importer des PDF</a> : dépose tes attestations DGAC, ton certificat
+      URSSAF ou ta synthèse Guichet unique ; l'appli les lit et remplit les fiches.</li>
+    <li><a href="{% url 'fleet:aircraft_list' %}">Aéronefs</a> : un drone par fiche, ou import du CSV AlphaTango.</li>
+    <li><a href="{% url 'app_settings' %}">Paramètres</a> : serveur e-mail et alertes.</li>
+    <li><a href="{% url 'billing:settings' %}">Paramètres micro-entreprise</a> : taux, IBAN, délais, puis le
+      <a href="{% url 'billing:service_list' %}">catalogue</a> de prestations.</li>
+  </ol>
+</section>
+
+<section class="card" id="tableau">
+  <div class="section-title">2 · Tableau de bord et alertes</div>
+  <p>Le <a href="{% url 'dashboard' %}">tableau de bord</a> résume l'état de la flotte, les heures de vol de l'année,
+    les prochaines missions et les derniers vols. Le badge <b>alertes</b> en haut de l'écran compte tout ce qui demande
+    une action :</p>
+  <ul>
+    <li>certificats, documents, assurance ou enregistrement AlphaTango qui arrivent à échéance ;</li>
+    <li>maintenance due, aéronef immobilisé, drone de 800 g ou plus sans enregistrement ou signalement électronique ;</li>
+    <li>batterie gonflée ou très cyclée ;</li>
+    <li>démarche de mission en retard, livrable vidéo en retard ;</li>
+    <li>facture impayée, devis à relancer, prochaine action client, seuils de TVA et plafond micro, échéances URSSAF, CFE et impôts ;</li>
+    <li>pilote sans vol récent dans une catégorie, événement de sécurité à déclarer sous 72 h.</li>
+  </ul>
+  <p>Chaque matin, le même récapitulatif peut partir sur ton téléphone (ntfy) ou par e-mail : voir <a href="#reglages">Paramètres</a>.</p>
+</section>
+
+<section class="card" id="flotte">
+  <div class="section-title">3 · Flotte et matériel</div>
+  <ul>
+    <li><b>Aéronefs</b> : type (DJI, FPV commercial, FPV maison), classe C0 à C6 ou sans marquage, masse au décollage,
+      vent max supporté, n° d'enregistrement, Remote ID, statut (apte, à vérifier, immobilisé, retiré), heures et vols
+      antérieurs à l'appli. Les photos se glissent dans la galerie ; la photo de couverture s'affiche en vignette
+      uniforme sur fond noir (une photo studio sur fond blanc est détourée automatiquement).</li>
+    <li><b>AlphaTango</b> : la DGAC n'a pas d'API. Exporte « Mes aéronefs » en CSV depuis le portail et importe-le :
+      les fiches sont créées ou mises à jour, avec les dates d'enregistrement.</li>
+    <li><b>Batteries</b> : identifiant, chimie, nombre de cellules, capacité, cycles (comptés à chaque vol), résistance
+      interne, état. Une batterie gonflée n'est plus proposée au vol.</li>
+    <li><b>Pièces DIY</b> : nomenclature de chaque drone maison (châssis, contrôleur, ESC, moteurs, vidéo, récepteur,
+      caméra HD…) avec prix et stock ; une pièce sans aéronef est une pièce de rechange.</li>
+    <li><b>Firmwares</b> : historique Betaflight, INAV, ELRS, EdgeTX, DJI… Colle le <code>diff all</code> : la fiche
+      montre ce qui a changé depuis la version précédente.</li>
+    <li><b>Équipements</b> : radios, lunettes, chargeurs, caméras embarquées (GoPro), avec leur firmware.</li>
+  </ul>
+</section>
+
+<section class="card" id="vols">
+  <div class="section-title">4 · Carnet de vol et logs</div>
+  <p>Le bouton <b>+ Vol</b> en haut de l'écran ajoute un vol : aéronef, batteries, durée, lieu, catégorie
+    (Ouverte A1, A2, A3, STS, PDRA…), nature (loisir, entraînement, mission), client ou mission, incident.</p>
+  <p><a href="{% url 'ops:log_import' %}">Importer des logs</a> crée les vols automatiquement :</p>
+  <ul>
+    <li><b>DJI</b> : export CSV depuis AirData ou DJI Flight Log Viewer (les .txt DJI sont chiffrés et illisibles tels quels) ;</li>
+    <li><b>Litchi</b> et <b>EdgeTX / OpenTX</b> (logs de la radio) : CSV ;</li>
+    <li><b>Betaflight / INAV</b> : blackbox brute (<code>.bbl</code>, <code>.bfl</code>, <code>.TXT</code>), même le
+      <code>btfl_all.bbl</code> complet : un vol par session armée, durée réelle, sessions de moins de 10 s ignorées.
+      Si le contrôleur n'a pas d'horloge, indique la date des vols.</li>
+  </ul>
+  <p>Quand le log contient du GPS, la fiche du vol affiche le <b>tracé sur photo aérienne</b> (couleur selon la
+    hauteur), le point de départ, l'éloignement, la hauteur et la vitesse max. Un même log n'est jamais importé deux fois.</p>
+  <p><a href="{% url 'ops:recency' %}">Récence pilote</a> : vols et heures des 90 derniers jours par catégorie et par type de drone.</p>
+</section>
+
+<section class="card" id="missions">
+  <div class="section-title">5 · Missions et autorisations</div>
+  <ul>
+    <li>Une <a href="{% url 'missions:mission_list' %}">mission</a> = un chantier client : dates, lieu placé sur la carte IGN
+      avec la couche « restrictions drones » DGAC, rayon d'évolution, aéronefs, catégorie d'opération.</li>
+    <li>La liste des <b>démarches</b> est préparée selon le cas : déclaration en préfecture, accord du gestionnaire
+      d'une zone (CTR, aérodrome), autorisation du propriétaire, NOTAM à consulter sur SOFIA Briefing… Chaque démarche a
+      une échéance et déclenche une alerte en cas de retard.</li>
+    <li><b>Checklist pré-vol</b>, dossier imprimable, <b>météo heure par heure</b> (vent, rafales, pluie, visibilité,
+      lever et coucher du soleil) comparée au vent max de tes drones, disponible jusqu'à 16 jours avant.</li>
+    <li>La fiche réunit aussi les devis, factures, dépenses, livrables et temps de montage de la mission.</li>
+  </ul>
+</section>
+
+<section class="card" id="securite">
+  <div class="section-title">6 · Sécurité des vols</div>
+  <p><a href="{% url 'ops:occurrence_list' %}">Événements</a> : compte rendu d'un crash, d'une perte de liaison, d'un
+    rapprochement avec un aéronef… avec gravité, causes, actions et photos. L'aéronef peut être immobilisé d'un clic.
+    L'appli indique si l'événement doit être <b>déclaré sous 72 h</b> (blessure grave, aéronef habité, événement grave en
+    catégorie spécifique) et garde une alerte tant que ce n'est pas fait. Un vol saisi avec « incident » propose le compte rendu.</p>
+</section>
+
+<section class="card" id="atelier">
+  <div class="section-title">7 · Maintenance</div>
+  <p>Les <a href="{% url 'ops:plan_list' %}">plans préventifs</a> se déclenchent au nombre d'heures, de vols ou de jours
+    (ex. « roulements moteurs toutes les 20 h »). Une <a href="{% url 'ops:maintenance_list' %}">intervention</a> remet
+    le compteur du plan à zéro et peut immobiliser ou remettre en service l'aéronef.</p>
+</section>
+
+<section class="card" id="conformite">
+  <div class="section-title">8 · Conformité et documents</div>
+  <ul>
+    <li><b>Certificats</b> du télépilote (A1/A3, A2, CATT, attestations STS) et <b>documents</b> (enregistrement
+      exploitant, assurance, MANEX, autorisations), avec dates d'expiration et visionneuse PDF intégrée.</li>
+    <li><b>Importer des PDF</b> : attestations DGAC (AlphaTango, formations), certificat URSSAF, synthèse Guichet unique…
+      sont reconnus et rangés automatiquement. Une déclaration de cessation bloque l'émission de factures.</li>
+  </ul>
+</section>
+
+<section class="card" id="business">
+  <div class="section-title">9 · Clients, devis et factures</div>
+  <ul>
+    <li><b>Clients et prospects</b> : statut, origine, historique des échanges avec prochaine action datée, chiffre
+      d'affaires et impayés.</li>
+    <li><b>Catalogue</b> : tes prestations avec prix ; une prestation s'ajoute en un clic dans un devis.</li>
+    <li><b>Devis</b> : lignes, acompte, <b>clauses de contrat imprimées au verso</b> (droits d'auteur, droit à l'image,
+      propriétaire, météo, annulation : modèles à adapter dans <a href="{% url 'billing:clause_list' %}">Clauses</a>).
+      Envoi par e-mail avec un <b>lien d'acceptation en ligne</b> : le client accepte ou décline, son nom, la date et
+      l'adresse IP sont enregistrés.</li>
+    <li><b>Factures</b> : brouillon modifiable, puis émission avec numéro définitif sans trou (<code>F2026-0001</code>).
+      Chaque facture est un <b>PDF Factur-X</b> conforme à la facturation électronique, à déposer sur ta plateforme
+      agréée. Facture d'acompte depuis le devis, facture de solde qui déduit les acomptes, avoir pour annuler.</li>
+    <li><b>Encaissements</b> sur chaque facture (le livre des recettes en découle) et <b>relances</b> d'impayés,
+      manuelles ou automatiques (J+7, J+21, J+45 par défaut).</li>
+  </ul>
+</section>
+
+<section class="card" id="compta">
+  <div class="section-title">10 · Compta micro-entreprise</div>
+  <ul>
+    <li><a href="{% url 'billing:compta' %}">Compta micro</a> : chiffre d'affaires encaissé par période, cotisations
+      URSSAF estimées, montants à déclarer, livre des recettes exportable en CSV, suivi du plafond et des seuils de TVA.</li>
+    <li><b>Échéancier</b> : déclarations URSSAF, CFE au 15 décembre, déclaration des revenus.</li>
+    <li><a href="{% url 'billing:expense_list' %}">Dépenses</a> avec justificatif et amortissement du matériel ;
+      <a href="{% url 'billing:profitability' %}">Rentabilité</a> : coût d'une heure de vol, marge par mission, CA par client.</li>
+    <li>Si tu dépasses la franchise de TVA : coche « assujetti » dans les paramètres micro-entreprise ; les nouvelles
+      pièces ont un taux par ligne.</li>
+  </ul>
+  <p class="muted small">Les taux et seuils fournis sont des valeurs par défaut à vérifier chaque année sur urssaf.fr et impots.gouv.fr.</p>
+</section>
+
+<section class="card" id="production">
+  <div class="section-title">11 · Production vidéo</div>
+  <ul>
+    <li><a href="{% url 'studio:board' %}">Production vidéo</a> : tableau des livrables (rushes, film monté, teaser,
+      photos, orthophoto) par statut, avec version, format, échéance et lien de livraison.</li>
+    <li><b>Validation client</b> : un lien privé permet au client de visionner, valider ou demander des modifications ;
+      ses retours sont horodatés. « Nouvelle version » relance le cycle.</li>
+    <li><b>Temps de post-production</b> : saisie ou chrono par tâche (dérushage, montage, étalonnage, son…).
+      « Facturer le temps » crée une facture brouillon au taux horaire des paramètres.</li>
+  </ul>
+</section>
+
+<section class="card" id="terrain">
+  <div class="section-title">12 · Sur le terrain (hors ligne)</div>
+  <p>Sur le téléphone, ajoute l'appli à l'écran d'accueil (menu du navigateur → « Installer » ou « Ajouter à l'écran
+    d'accueil »). Avant de partir, ouvre la mission et touche <b>Préparer hors ligne</b>. Sans réseau, la mission reste
+    consultable ; la checklist, les démarches et la saisie d'un vol sont gardées sur le téléphone et envoyées dès que
+    le réseau revient.</p>
+</section>
+
+<section class="card" id="reglages">
+  <div class="section-title">13 · Paramètres</div>
+  <ul>
+    <li><a href="{% url 'app_settings' %}">Paramètres</a> : serveur <b>e-mail (SMTP)</b> avec pré-réglages (Gmail,
+      OVH, IONOS…) et bouton de test, canal <b>ntfy</b> et e-mail du récapitulatif quotidien, seuils d'alerte, adresse
+      publique de l'appli, nom et slogan.</li>
+    <li><a href="{% url 'billing:settings' %}">Paramètres micro-entreprise</a> : plafonds, TVA, cotisations, délais de
+      paiement, acompte, taux horaire, IBAN, relances.</li>
+    <li><a href="{% url 'compliance:profile' %}">Profil exploitant</a> : identité de l'entreprise.</li>
+  </ul>
+  <p class="muted small">Sans serveur SMTP, aucun e-mail ne part : devis, factures, relances et liens de livraison restent à envoyer toi-même.</p>
+</section>
+
+<section class="card" id="faq">
+  <div class="section-title">14 · Questions fréquentes</div>
+  <dl class="faq">
+    <dt>Je ne vois pas une modification de l'appli après une mise à jour.</dt>
+    <dd>Recharge la page avec Ctrl+F5 (ou ferme et rouvre l'appli sur le téléphone).</dd>
+    <dt>Mon log DJI .txt est refusé.</dt>
+    <dd>DJI chiffre ses logs : envoie-le sur airdata.com ou phantomhelp.com/LogViewer, puis importe le CSV obtenu.</dd>
+    <dt>Ma blackbox n'a pas de tracé.</dt>
+    <dd>Le drone n'a pas de GPS, ou le GPS n'avait pas encore de position au moment d'armer.</dd>
+    <dt>Je ne peux pas émettre une facture.</dt>
+    <dd>Le SIRET manque dans le profil exploitant, ou l'activité est déclarée cessée (date de fin d'activité dans le profil).</dd>
+    <dt>Comment corriger une facture émise ?</dt>
+    <dd>Une facture émise ne se modifie plus : crée un avoir depuis sa fiche, puis une nouvelle facture.</dd>
+    <dt>Mes données sont-elles sauvegardées ?</dt>
+    <dd>Oui : chaque nuit, la base et les fichiers sont copiés sur le serveur puis sur le NAS.</dd>
+  </dl>
+</section>
+</div>
+{% endblock %}

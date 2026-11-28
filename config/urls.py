@@ -10,6 +10,7 @@ from django.views.static import serve
 
 from billing import views as billing_views
 from core import views as core_views
+from core import settings_views
 from studio import views as studio_views
 
 
@@ -33,6 +34,9 @@ def media(request, path):
 urlpatterns = [
     path("", core_views.dashboard, name="dashboard"),
     path("alertes/", core_views.alerts_view, name="alerts"),
+    path("parametres/", settings_views.app_settings_view, name="app_settings"),
+    path("aide/", settings_views.help_page, name="help"),
+    path("a-propos/", settings_views.about, name="about"),
     path("parc/", include("fleet.urls")),
     path("ops/", include("ops.urls")),
     path("conformite/", include("compliance.urls")),

@@ -130,7 +130,9 @@ BATTERY_CYCLE_WARNING = int(os.environ.get("BATTERY_CYCLE_WARNING", "200"))
 NTFY_URL = os.environ.get("NTFY_URL", "")  # e.g. https://ntfy.cyneprod.org/drones
 ALERT_EMAIL_TO = env_list("ALERT_EMAIL_TO")
 
-EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+# SMTP is normally set in the Paramètres page (core.mail); without it, the .env backend is used (console = logs only).
+EMAIL_FALLBACK_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_BACKEND = "core.mail.ConfigurableBackend"
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")

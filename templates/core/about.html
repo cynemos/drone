@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}À propos{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "drone" 14 %} à propos</div><h1>CYNE<span style="color:var(--accent)">PROD</span> · {{ app_name }}</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'help' %}">{% icon "log" 16 %} Aide</a></div>
+</div>
+<section class="card hud">
+  <p class="big"><i>« {{ app_tagline }} »</i></p>
+  <p><b>CYNEPROD</b> : prises de vues aériennes par drone et production vidéo. CY et NE pour les initiales du fondateur,
+    PROD pour la production, avec un clin d'œil au cinéma. « Moteur ! » est l'ordre de tournage au cinéma, et ce qui
+    fait tourner les hélices.</p>
+  <p>Cette application gère toute l'exploitation : la flotte (DJI, FPV commercial et FPV maison), les vols et leurs
+    logs, la réglementation française et européenne (DGAC, AlphaTango, catégories Ouverte et Spécifique), les missions,
+    les clients, les devis et factures Factur-X, la compta micro-entreprise et la production vidéo.</p>
+</section>
+<div class="grid2">
+  <section class="card">
+    <div class="section-title">Version</div>
+    <ul class="list-rows">
+      <li><div>Application</div><b class="mono">v{{ app_version }}</b></li>
+      <li><div>Django</div><span class="mono">{{ django }}</span></li>
+      <li><div>Python</div><span class="mono">{{ python }}</span></li>
+      <li><div>E-mails</div><span>{% if mail_ok %}actifs{% else %}<a href="{% url 'app_settings' %}">non configurés</a>{% endif %}</span></li>
+      {% if debug %}<li><div>Mode</div><span class="pill warn">développement</span></li>{% endif %}
+    </ul>
+  </section>
+  <section class="card">
+    <div class="section-title">Données et sources</div>
+    <ul class="list-rows">
+      <li><div>Cartes et photos aériennes</div><span>IGN Géoplateforme</span></li>
+      <li><div>Restrictions drones</div><span>DGAC / IGN</span></li>
+      <li><div>Météo</div><span>Open-Meteo</span></li>
+      <li><div>Facture électronique</div><span>Factur-X EN 16931</span></li>
+      <li><div>Code source</div><a href="https://github.com/cynemos/drone" target="_blank" rel="noopener">github.com/cynemos/drone</a></li>
+    </ul>
+  </section>
+</div>
+<section class="card">
+  <div class="section-title">Avertissement</div>
+  <p class="muted small">L'appli aide à suivre les obligations, elle ne les remplace pas. Les règles (DGAC, EASA), les taux
+    URSSAF et les seuils fiscaux évoluent : vérifie-les sur les sites officiels. Les clauses de contrat sont des modèles
+    à adapter. Le télépilote reste seul responsable de la sécurité et de la légalité de chaque vol.</p>
+</section>
+<p class="muted small" style="text-align:center">Auto-hébergée, sauvegardée chaque nuit. © CYNEPROD</p>
+{% endblock %}

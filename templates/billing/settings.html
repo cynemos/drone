@@ -6,7 +6,7 @@
   <div class="actions"><a class="btn ghost" href="{% url 'compliance:profile' %}">{% icon "user" 16 %} Profil exploitant (SIRET, adresse)</a>
     <a class="btn ghost" href="{% url 'billing:compta' %}">← Compta</a></div>
 </div>
-{% if not mail_ok %}<div class="flash warning">E-mail non configuré sur le serveur : envois et relances automatiques inactifs tant que <code>EMAIL_*</code> n'est pas renseigné dans <code>.env</code>.</div>{% endif %}
+{% if not mail_ok %}<div class="flash warning">E-mail non configuré : envois et relances automatiques inactifs. Renseigne le serveur SMTP dans <a href="{% url 'app_settings' %}">Paramètres</a>.</div>{% endif %}
 <form method="post">{% csrf_token %}
   {% for title, fields in sets %}
   <section class="card"><div class="section-title">{{ title }}</div>

@@ -4,6 +4,8 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 
+from . import config
+
 from compliance.models import Certificate, Document, OperatorProfile
 from fleet.models import Aircraft, Battery
 from missions.models import MissionTask
@@ -54,7 +56,7 @@ def collect_alerts():
         url = ac.get_absolute_url()
         if d < 0:
             alerts.append({"level": "danger", "category": "AlphaTango", "message": f"{ac} : enregistrement expiré depuis {-d} j", "url": url})
-        elif d <= settings.ALERT_DAYS_BEFORE_EXPIRY:
+        elif d <= config.alert_days():
             alerts.append({"level": "warning", "category": "AlphaTango",
                            "message": f"{ac} : enregistrement à renouveler dans {d} j ({ac.alphatango_expires_on:%d/%m/%Y})", "url": url})
 
@@ -70,7 +72,7 @@ def collect_alerts():
         alerts.append({"level": "danger", "category": "Batteries", "message": f"Batterie {b.label} gonflée : à recycler",
                        "url": reverse("fleet:battery_edit", args=[b.pk])})
     for b in Battery.objects.filter(status=Battery.Status.OK):
-        if b.cycles >= settings.BATTERY_CYCLE_WARNING:
+        if b.cycles >= config.battery_cycles():
             alerts.append({"level": "warning", "category": "Batteries", "message": f"Batterie {b.label} : {b.cycles} cycles",
                            "url": reverse("fleet:battery_edit", args=[b.pk])})
 

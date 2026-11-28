@@ -5,19 +5,20 @@ from django.core.mail import EmailMessage
 from django.utils import timezone
 
 from compliance.models import OperatorProfile
+from core import config
 
 from . import documents
 from .models import EmailLog, FiscalSettings, Invoice, Quote
 
 
 def configured():
-    return "console" not in settings.EMAIL_BACKEND and "locmem" not in settings.EMAIL_BACKEND or settings.DEBUG
+    return config.email_configured() or "locmem" in settings.EMAIL_BACKEND or settings.DEBUG
 
 
 def site_url(request=None):
     if request is not None:
         return request.build_absolute_uri("/").rstrip("/")
-    return settings.SITE_URL.rstrip("/")
+    return config.site_url()
 
 
 def signature():
@@ -77,7 +78,7 @@ def default_message(obj, kind, request=None, step=None):
 def send(obj, to, subject, body, kind, step=None):
     """Send with the PDF attached. Returns (ok, error)."""
     op = OperatorProfile.get()
-    msg = EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, [to], reply_to=[op.email] if op.email else None)
+    msg = EmailMessage(subject, body, config.from_email(), [to], bcc=config.bcc(), reply_to=config.reply_to())
     if isinstance(obj, Quote):
         msg.attach(f"Devis_{obj.number}.pdf", documents.render_pdf(obj), "application/pdf")
     elif isinstance(obj, Invoice):

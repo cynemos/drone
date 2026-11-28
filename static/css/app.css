@@ -416,3 +416,15 @@ li.queued, tr.queued { outline: 1px dashed var(--warn); }
 .clauses p { font-size: .85rem; color: var(--muted); margin: 0; }
 
 .trackmap { height: 380px; border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: .5rem; z-index: 0; }
+
+/* ---------- help ---------- */
+.help { display: grid; gap: 1rem; }
+.help section { scroll-margin-top: 80px; }
+.help p, .help li, .help dd { line-height: 1.6; }
+.help ul, .help ol { padding-left: 1.2rem; margin: .4rem 0; }
+.help li { margin: .3rem 0; }
+.help-toc ol { columns: 2; column-gap: 2rem; }
+.faq dt { font-weight: 600; color: #fff; margin-top: .8rem; }
+.faq dd { margin: .2rem 0 0; color: var(--muted); }
+.presets { flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
+@media (max-width: 700px) { .help-toc ol { columns: 1; } }

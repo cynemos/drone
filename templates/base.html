@@ -60,6 +60,10 @@
     <a href="{% url 'compliance:import' %}">{% icon "upload" %}<span>Importer des PDF</span></a>
     <a href="{% url 'fleet:alphatango_import' %}">{% icon "tower" %}<span>AlphaTango (CSV)</span></a>
     <a href="{% url 'compliance:profile' %}">{% icon "user" %}<span>Profil exploitant</span></a>
+    <div class="nav-group">Réglages</div>
+    <a href="{% url 'app_settings' %}">{% icon "wrench" %}<span>Paramètres</span></a>
+    <a href="{% url 'help' %}">{% icon "log" %}<span>Aide</span></a>
+    <a href="{% url 'about' %}">{% icon "drone" %}<span>À propos</span></a>
   </nav>
   <form method="post" action="{% url 'logout' %}" class="nav-foot">{% csrf_token %}
     <button class="nav-btn">{% icon "logout" %}<span>Déconnexion</span></button>

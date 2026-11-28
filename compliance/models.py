@@ -3,6 +3,8 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
+from core import config
+
 from fleet.models import Aircraft
 
 
@@ -25,7 +27,7 @@ class ExpiringMixin(models.Model):
             return "none"
         if d < 0:
             return "expired"
-        if d <= settings.ALERT_DAYS_BEFORE_EXPIRY:
+        if d <= config.alert_days():
             return "soon"
         return "ok"
 

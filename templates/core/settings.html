@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Paramètres{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "wrench" 14 %} configuration</div><h1>Paramètres</h1></div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'compliance:profile' %}">{% icon "user" 16 %} Profil exploitant</a>
+    <a class="btn ghost" href="{% url 'billing:settings' %}">{% icon "euro" 16 %} Paramètres micro-entreprise</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi {% if mail_ok %}accent{% endif %}"><div class="label">E-mails</div>
+    <div class="value">{% if mail_ok %}Actifs{% else %}Inactifs{% endif %}</div>
+    <div class="foot">{% if mail_ok %}{% if smtp_from_page %}serveur réglé ici{% else %}serveur réglé dans .env{% endif %}{% else %}aucun serveur SMTP : rien ne part{% endif %}</div></div>
+  <div class="kpi"><div class="label">Mot de passe SMTP</div><div class="value">{% if has_password %}Enregistré{% else %}—{% endif %}</div>
+    <div class="foot">chiffré, jamais réaffiché</div></div>
+</div>
+
+<form method="post">{% csrf_token %}
+  {% for title, icon_name, fields in sections %}
+  <section class="card">
+    <div class="section-title">{% icon icon_name 14 %} {{ title }}</div>
+    {% if forloop.first %}
+    <div class="toolbar presets"><span class="muted small">Pré-réglages :</span>
+      {% for name, host, port, sec in presets %}<button type="button" class="btn small ghost" data-smtp="{{ host }}|{{ port }}|{{ sec }}">{{ name }}</button>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="fields">{% for field in fields %}{% include "core/_field.html" %}{% endfor %}</div>
+    {% if forloop.first %}<p class="muted small">Gmail et Outlook exigent un <b>mot de passe d'application</b> (compte avec validation en deux étapes),
+      pas ton mot de passe habituel. Les réglages de cette page priment sur ceux du fichier <code>.env</code>.</p>{% endif %}
+    {% if forloop.counter == 2 %}<p class="muted small">Le récapitulatif des alertes part chaque matin (ntfy et/ou e-mail), avec les relances automatiques d'impayés.</p>{% endif %}
+  </section>
+  {% endfor %}
+  <div class="form-actions"><div></div><button class="btn primary" type="submit">{% icon "check" 16 %} Enregistrer</button></div>
+</form>
+
+<form method="post" class="card hud">{% csrf_token %}
+  <div class="section-title">{% icon "send" 14 %} Tester l'envoi</div>
+  <p class="muted small">Enregistre d'abord les réglages, puis envoie un e-mail de test. En cas d'échec, le message du serveur s'affiche.</p>
+  <div class="fields"><div class="field"><label for="test_to">Destinataire</label>
+    <input id="test_to" name="test_to" type="email" value="{{ test_to }}" placeholder="toi@exemple.fr"></div></div>
+  <div class="form-actions"><div></div><button class="btn" name="action" value="test">{% icon "send" 16 %} Envoyer un e-mail de test</button></div>
+</form>
+<script>
+document.querySelectorAll("[data-smtp]").forEach((b) => b.addEventListener("click", () => {
+  const [host, port, sec] = b.dataset.smtp.split("|");
+  document.getElementById("id_smtp_host").value = host;
+  document.getElementById("id_smtp_port").value = port;
+  document.getElementById("id_smtp_security").value = sec;
+}));
+</script>
+{% endblock %}

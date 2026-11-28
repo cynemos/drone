@@ -7,6 +7,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.mail import EmailMessage
+
+from core import config
 from django.db import transaction
 from django.db.models import Sum
 from django.forms import modelform_factory
@@ -106,7 +108,8 @@ def deliverable_send(request, pk):
         cd = form.cleaned_data
         ok, err = True, ""
         try:
-            EmailMessage(cd["subject"], cd["body"], settings.DEFAULT_FROM_EMAIL, [cd["to"]]).send()
+            EmailMessage(cd["subject"], cd["body"], config.from_email(), [cd["to"]], bcc=config.bcc(),
+                         reply_to=config.reply_to()).send()
         except Exception as e:
             ok, err = False, str(e)[:300]
         EmailLog.objects.create(kind=EmailLog.Kind.DELIVERABLE, client=client, to=cd["to"], subject=cd["subject"][:250],
