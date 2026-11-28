@@ -50,6 +50,14 @@ La DGAC ne propose pas d'API pour AlphaTango. La liaison se fait par l'**export 
 
 Les démarches sont des **rappels**, pas un avis juridique : le télépilote reste responsable de vérifier les textes en vigueur (arrêté « espace » du 3 décembre 2020, règlement UE 2019/947, AIP / SUP AIP, arrêtés locaux).
 
+### Lecture automatique des PDF
+
+Seuls les PDF contenant du texte sont lus (pas les scans). Les champs déjà saisis ne sont pas écrasés, sauf demande explicite sur le profil.
+
+- **Certificats** : joindre le PDF suffit (le type peut rester vide). L'appli reconnaît A1/A3, A2, CATT, attestations pratiques STS-01/02, secourisme, et lit le numéro (FRA-RP-…), l'organisme (DGAC si le document vient de l'aviation civile), la date de délivrance et la date d'expiration. Sans date d'expiration écrite, elle calcule délivrance + 5 ans pour A1/A3, A2 et STS (signalé « à vérifier »). Le nom du titulaire remplit le télépilote du profil s'il est vide.
+- **Documents** : voir « Liaison AlphaTango » ci-dessus ; un extrait exploitant remplit aussi le profil (champs vides).
+- **Profil exploitant** : bouton « Lire le PDF » (extrait exploitant AlphaTango, avis SIRENE, Kbis…) : n° FRA, raison sociale, SIRET, adresse, e-mail, téléphone. Le PDF est archivé dans Documents.
+
 ### Profil exploitant
 
 Nom commercial, raison sociale, télépilote, SIRET, n° d'exploitant UAS, coordonnées. Ces informations sont reprises dans les dossiers de mission (et plus tard sur les factures).

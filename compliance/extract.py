@@ -151,3 +151,149 @@ def apply_to_document(doc, data):
             msgs.append(f"Aéronef « {ac} » {'créé' if created else 'lié'}"
                         + (f", complété : {', '.join(filled)}." if filled else "."))
     return msgs
+
+
+# ---------------------------------------------------------------- pilot certificates
+
+PILOT_CERT_RE = re.compile(r"\bFRA-?RP-?[0-9A-Z]{4,}\b", re.I)
+SIRET_RE = re.compile(r"\b(\d{3}\s?\d{3}\s?\d{3}\s?\d{5})\b")
+EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+PHONE_RE = re.compile(r"(?:\+33\s?|0)[1-9](?:[\s.]?\d{2}){4}")
+
+
+def _norm_text(text):
+    import unicodedata
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+
+
+def parse_certificate(text):
+    """Pilot title (A1/A3, A2, CATT, STS practical…). Returns {} if nothing recognisable."""
+    if not text or not text.strip():
+        return {}
+    n = _norm_text(text)
+    kind = ""
+    if re.search(r"sts\s?-?\s?0?2", n) and "pratique" in n:
+        kind = "STS-02"
+    elif re.search(r"sts\s?-?\s?0?1", n) and "pratique" in n:
+        kind = "STS-01"
+    elif "catt" in n or "aptitude theorique" in n:
+        kind = "CATT"
+    elif re.search(r"\ba2\b", n) and ("competence" in n or "certificat" in n):
+        kind = "A2"
+    elif re.search(r"a1\s?/\s?a3", n) or "formation en ligne" in n:
+        kind = "A1A3"
+    elif "secourisme" in n or "psc1" in n or "sst" in n.split():
+        kind = "first_aid"
+    d = {"kind": kind}
+    m = PILOT_CERT_RE.search(text)
+    d["number"] = m.group(0).upper() if m else _field(
+        text, [r"num[ée]ro(?: d[eu']\s?(?:certificat|attestation|dipl[oô]me))?", r"n°", r"r[ée]f[ée]rence", r"identifiant"],
+        r"([A-Z0-9][A-Z0-9/-]{3,40})")
+    if "aviation civile" in n or "dgac" in n:
+        d["issuer"] = "DGAC"
+    else:
+        d["issuer"] = _field(text, [r"organisme(?: de formation)?", r"d[ée]livr[ée]+ par", r"centre"])
+    d["issued_on"] = _date_after(text, [r"d[ée]livr[ée]+ le", r"date de d[ée]livrance", r"date d'obtention",
+                                        r"date de r[ée]ussite", r"date de l'examen", r"date d'[ée]mission", r"fait le"])
+    d["expires_on"] = _date_after(text, [r"valable jusqu'au", r"valide jusqu'au", r"date de fin de validit[ée]",
+                                         r"date d'expiration", r"expire le", r"fin de validit[ée]"])
+    if not d["issued_on"]:
+        dates = [x for x in (_date(s) for s in re.findall(DATE_RE, text)) if x]
+        if dates:
+            d["issued_on"] = min(dates)
+            if not d["expires_on"] and len(dates) > 1 and max(dates) > date.today():
+                d["expires_on"] = max(dates)
+    d["holder"] = _field(text, [r"titulaire", r"d[ée]livr[ée]+ [àa]", r"nom et pr[ée]nom", r"candidat"])
+    if not d["expires_on"] and d["issued_on"] and kind in ("A1A3", "A2", "STS-01", "STS-02"):
+        try:  # EU pilot competency certificates are valid 5 years
+            d["expires_on"] = d["issued_on"].replace(year=d["issued_on"].year + 5)
+            d["expiry_computed"] = True
+        except ValueError:
+            d["expires_on"] = d["issued_on"].replace(year=d["issued_on"].year + 5, day=28)
+            d["expiry_computed"] = True
+    d = {k: v for k, v in d.items() if v not in ("", None)}
+    return d if (d.get("kind") or d.get("number")) else {}
+
+
+def apply_to_certificate(cert, data):
+    from .models import Certificate
+
+    labels = {"kind": "type", "number": "numéro", "issuer": "délivré par", "issued_on": "délivré le",
+              "expires_on": "expire le"}
+    filled = []
+    for field in labels:
+        v = data.get(field)
+        current = getattr(cert, field)
+        if v and (not current or (field == "kind" and current == Certificate.Kind.OTHER)):
+            setattr(cert, field, v)
+            filled.append(field)
+    if filled:
+        cert.save()
+    msgs = []
+    if filled:
+        parts = []
+        for f in filled:
+            v = getattr(cert, f)
+            v = cert.get_kind_display() if f == "kind" else (v.strftime("%d/%m/%Y") if hasattr(v, "strftime") else v)
+            parts.append(f"{labels[f]} = {v}")
+        msg = "Lu dans le PDF : " + ", ".join(parts) + "."
+        if "expires_on" in filled and data.get("expiry_computed"):
+            msg += " Expiration calculée : délivrance + 5 ans (à vérifier)."
+        msgs.append(msg)
+    if data.get("holder"):
+        op = _profile()
+        if not op.pilot_name:
+            op.pilot_name = data["holder"][:150]
+            op.save()
+            msgs.append(f"Profil exploitant : télépilote = {op.pilot_name}.")
+    return msgs
+
+
+# ---------------------------------------------------------------- operator profile
+
+def _profile():
+    from .models import OperatorProfile
+    return OperatorProfile.get()
+
+
+def parse_operator(text):
+    if not text or not text.strip():
+        return {}
+    d = {}
+    m = OPERATOR_RE.search(text)
+    if m:
+        d["operator_number"] = m.group(0).upper()
+    d["legal_name"] = _field(text, [r"raison sociale", r"d[ée]nomination", r"nom de l'exploitant", r"exploitant(?! uas)"])
+    if d.get("legal_name") and OPERATOR_RE.fullmatch(d["legal_name"].strip()):
+        d.pop("legal_name")
+    s = _field(text, [r"siret", r"siren"], r"(\d[\d ]{8,20})")
+    if s:
+        d["siret"] = re.sub(r"\s", "", s)[:14]
+    else:
+        m = SIRET_RE.search(text)
+        if m:
+            d["siret"] = re.sub(r"\s", "", m.group(1))
+    addr = _field(text, [r"adresse(?: postale)?", r"si[eè]ge(?: social)?"], r"([^\n]{5,120}(?:\n\d{5}[^\n]{1,60})?)")
+    if addr:
+        d["address"] = addr
+    m = EMAIL_RE.search(text)
+    if m:
+        d["email"] = m.group(0)
+    m = PHONE_RE.search(text)
+    if m:
+        d["phone"] = m.group(0)
+    d["pilot_name"] = _field(text, [r"t[ée]l[ée]pilote", r"responsable", r"repr[ée]sentant l[ée]gal"])
+    return {k: v for k, v in d.items() if v}
+
+
+def apply_to_profile(data, overwrite=False):
+    op = _profile()
+    labels = {"operator_number": "n° exploitant", "legal_name": "raison sociale", "siret": "SIRET",
+              "address": "adresse", "email": "e-mail", "phone": "téléphone", "pilot_name": "télépilote"}
+    filled = [k for k in labels if data.get(k) and (overwrite or not getattr(op, k))]
+    for k in filled:
+        setattr(op, k, data[k][:150] if k != "address" else data[k])
+    if filled:
+        op.save()
+        return ["Profil exploitant : " + ", ".join(f"{labels[k]} = {getattr(op, k)}" for k in filled) + "."]
+    return []

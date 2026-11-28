@@ -88,3 +88,79 @@ class UploadTests(TestCase):
         self.assertEqual(existing.alphatango_expires_on, date(2030, 3, 14))
         self.assertIn(existing, doc.aircraft.all())
         self.assertContains(r, "lié")
+
+
+CERT_A2 = """Direction generale de l'aviation civile
+CERTIFICAT DE COMPETENCE DE PILOTE A DISTANCE - SOUS-CATEGORIE A2
+Titulaire : DUPONT Jean
+Numero du certificat : FRA-RP-0001234567
+Delivre le : 02/04/2024
+Date d'expiration : 02/04/2029
+"""
+
+CERT_STS = """Attestation de formation pratique STS-01
+Organisme de formation : AeroFormation SAS
+Delivree le 10/06/2025
+"""
+
+OPERATOR = """AlphaTango - Extrait du registre des exploitants UAS
+Numero d'enregistrement exploitant : FRAzx81k2m3n4p5
+Raison sociale : CYNEPROD EI
+SIRET : 123 456 789 00012
+Adresse : 12 rue des Pilotes
+69000 Lyon
+Courriel : contact@example.org
+"""
+
+
+class CertificateAndProfileTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user("p", password="x" * 14))
+
+    def test_parse_certificates(self):
+        from compliance.extract import parse_certificate
+        a2 = parse_certificate(CERT_A2)
+        self.assertEqual(a2["kind"], "A2")
+        self.assertEqual(a2["number"], "FRA-RP-0001234567")
+        self.assertEqual(a2["issuer"], "DGAC")
+        self.assertEqual(a2["expires_on"], date(2029, 4, 2))
+        self.assertEqual(a2["holder"], "DUPONT Jean")
+        sts = parse_certificate(CERT_STS)
+        self.assertEqual(sts["kind"], "STS-01")
+        self.assertEqual(sts["issuer"], "AeroFormation SAS")
+        self.assertEqual(sts["issued_on"], date(2025, 6, 10))
+        self.assertTrue(sts["expiry_computed"])
+        self.assertEqual(sts["expires_on"], date(2030, 6, 10))
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_certificate_upload_without_kind(self):
+        from compliance.models import Certificate, OperatorProfile
+        pdf = SimpleUploadedFile("a2.pdf", make_pdf(CERT_A2.splitlines()), content_type="application/pdf")
+        r = self.client.post(reverse("compliance:certificate_create"), {"file": pdf}, follow=True)
+        self.assertContains(r, "FRA-RP-0001234567")
+        c = Certificate.objects.get()
+        self.assertEqual((c.kind, c.issued_on, c.expires_on), ("A2", date(2024, 4, 2), date(2029, 4, 2)))
+        self.assertEqual(OperatorProfile.get().pilot_name, "DUPONT Jean")
+
+    def test_certificate_requires_kind_or_file(self):
+        r = self.client.post(reverse("compliance:certificate_create"), {"number": "x"})
+        self.assertContains(r, "joins le PDF")
+
+    def test_parse_operator(self):
+        from compliance.extract import parse_operator
+        d = parse_operator(OPERATOR)
+        self.assertEqual(d["operator_number"], "FRAZX81K2M3N4P5")
+        self.assertEqual(d["legal_name"], "CYNEPROD EI")
+        self.assertEqual(d["siret"], "12345678900012")
+        self.assertIn("69000 Lyon", d["address"])
+        self.assertEqual(d["email"], "contact@example.org")
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_profile_pdf_upload(self):
+        from compliance.models import OperatorProfile
+        pdf = SimpleUploadedFile("exploitant.pdf", make_pdf(OPERATOR.splitlines()), content_type="application/pdf")
+        r = self.client.post(reverse("compliance:profile"), {"pdf": pdf}, follow=True)
+        self.assertContains(r, "SIRET")
+        op = OperatorProfile.get()
+        self.assertEqual((op.operator_number, op.siret), ("FRAZX81K2M3N4P5", "12345678900012"))
+        self.assertTrue(Document.objects.filter(category="operator").exists())
