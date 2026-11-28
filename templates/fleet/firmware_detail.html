@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ fw }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ fw.get_target_display }} <b>{{ fw.version }}</b></h1>
+  <div><a class="btn" href="{% url 'fleet:firmware_edit' fw.pk %}">Modifier</a>
+    <a href="{{ fw.aircraft.get_absolute_url }}">← {{ fw.aircraft }}</a></div>
+</div>
+<div class="grid2">
+  <section class="card">
+    <dl>
+      <dt>Aéronef</dt><dd>{{ fw.aircraft }}</dd>
+      <dt>Composant</dt><dd>{{ fw.component|default:"—" }}</dd>
+      <dt>Board</dt><dd>{{ fw.target_name|default:"—" }}</dd>
+      <dt>Flashé le</dt><dd>{{ fw.date|date:"d/m/Y" }}</dd>
+      <dt>Précédent</dt><dd>{% if prev %}<a href="{% url 'fleet:firmware_detail' prev.pk %}">{{ prev.version }}</a> ({{ prev.date|date:"d/m/Y" }}){% else %}—{% endif %}</dd>
+    </dl>
+    {% if fw.notes %}<p class="notes">{{ fw.notes|linebreaksbr }}</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Historique</h2>
+    <ul class="compact">{% for h in history %}<li>{% if h.pk == fw.pk %}<b>{{ h.version }}</b>{% else %}<a href="{% url 'fleet:firmware_detail' h.pk %}">{{ h.version }}</a>{% endif %} · {{ h.date|date:"d/m/Y" }}</li>{% endfor %}</ul>
+  </section>
+</div>
+{% if diff %}<section class="card"><h2>Différences de config avec la version précédente</h2><pre class="diff">{{ diff }}</pre></section>{% endif %}
+{% if fw.config_dump %}<section class="card"><h2>Config complète</h2><pre>{{ fw.config_dump }}</pre></section>{% endif %}
+{% endblock %}

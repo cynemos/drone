@@ -1,0 +1,41 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>{% block title %}{{ title|default:"CYNEPROD" }}{% endblock %} · CYNEPROD</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  <script src="{% static 'django_htmx/htmx-2.min.js' %}" defer></script>
+</head>
+<body hx-boost="true">
+{% if user.is_authenticated %}
+<header class="topbar">
+  <a class="brand" href="{% url 'dashboard' %}">CYNE<span>PROD</span></a>
+  <nav>
+    <a href="{% url 'fleet:aircraft_list' %}">Aéronefs</a>
+    <a href="{% url 'fleet:component_list' %}">Pièces</a>
+    <a href="{% url 'fleet:firmware_list' %}">Firmwares</a>
+    <a href="{% url 'fleet:battery_list' %}">Batteries</a>
+    <a href="{% url 'fleet:equipment_list' %}">Équipements</a>
+    <a href="{% url 'ops:flight_list' %}">Vols</a>
+    <a href="{% url 'ops:maintenance_list' %}">Maintenance</a>
+    <a href="{% url 'ops:plan_list' %}">Plans</a>
+    <a href="{% url 'compliance:certificate_list' %}">Certificats</a>
+    <a href="{% url 'compliance:document_list' %}">Documents</a>
+  </nav>
+  <div class="right">
+    <a href="{% url 'alerts' %}" class="badge {% if alert_danger %}danger{% elif alert_count %}warning{% else %}ok{% endif %}">
+      {{ alert_count|default:0 }} alerte{{ alert_count|pluralize }}</a>
+    <a class="btn primary small" href="{% url 'ops:flight_create' %}">+ Vol</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Quitter</button></form>
+  </div>
+</header>
+{% endif %}
+<main>
+  {% for m in messages %}<div class="flash {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

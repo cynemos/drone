@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+<form method="post" class="card login" hx-boost="false">
+  {% csrf_token %}
+  <h1 class="brand">CYNE<span>PROD</span></h1>
+  <p class="muted">Gestion d'exploitation drone</p>
+  {% if form.errors %}<div class="flash error">Identifiants incorrects.</div>{% endif %}
+  <div class="field"><label for="id_username">Utilisateur</label>{{ form.username }}</div>
+  <div class="field"><label for="id_password">Mot de passe</label>{{ form.password }}</div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn primary" type="submit">Se connecter</button>
+</form>
+{% endblock %}

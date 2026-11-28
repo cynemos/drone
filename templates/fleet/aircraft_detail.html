@@ -1,0 +1,89 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}{{ ac.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ ac.name }} <span class="pill {{ ac.status }}">{{ ac.get_status_display }}</span></h1>
+  <div>
+    <a class="btn" href="{% url 'fleet:aircraft_edit' ac.pk %}">Modifier</a>
+    <a class="btn primary" href="{% url 'ops:flight_create' %}?aircraft={{ ac.pk }}">+ Vol</a>
+  </div>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Identification</h2>
+    {% if ac.photo %}<img class="photo" src="{{ ac.photo.url }}" alt="">{% endif %}
+    <dl>
+      <dt>Type</dt><dd>{{ ac.get_kind_display }}</dd>
+      <dt>Fabricant / modèle</dt><dd>{{ ac.manufacturer|default:"—" }} {{ ac.model }}</dd>
+      <dt>N° de série</dt><dd>{{ ac.serial_number|default:"—" }}</dd>
+      <dt>Classe</dt><dd>{{ ac.get_class_mark_display|default:"—" }}</dd>
+      <dt>MTOW</dt><dd>{% if ac.mtow_g %}{{ ac.mtow_g }} g{% else %}—{% endif %}</dd>
+      <dt>AlphaTango</dt><dd>{{ ac.registration_number|default:"—" }}</dd>
+      <dt>Remote ID</dt><dd>{{ ac.remote_id|default:"—" }} {% if ac.electronic_signal %}✓{% endif %}</dd>
+      <dt>Compteurs</dt><dd><b>{{ ac.total_hours_display }}</b> · {{ ac.total_flights }} vols</dd>
+    </dl>
+    {% if ac.notes %}<p class="notes">{{ ac.notes|linebreaksbr }}</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Maintenance <a class="small" href="{% url 'ops:plan_create' %}?aircraft={{ ac.pk }}&next={{ request.path|urlencode }}">+ plan</a>
+      <a class="small" href="{% url 'ops:maintenance_create' %}?aircraft={{ ac.pk }}&next={{ request.path|urlencode }}">+ intervention</a></h2>
+    {% for plan, st in plans %}
+      <div class="plan">
+        <div><a href="{% url 'ops:plan_edit' plan.pk %}">{{ plan.title }}</a>
+          <small class="muted">{{ st.details }}</small></div>
+        <div class="bar {% if st.overdue %}danger{% elif st.soon %}warning{% endif %}"><i style="width: {{ st.percent }}%"></i></div>
+        <a class="small" href="{% url 'ops:maintenance_create' %}?aircraft={{ ac.pk }}&plan={{ plan.pk }}&kind=preventive&next={{ request.path|urlencode }}">marquer fait</a>
+      </div>
+    {% empty %}<p class="muted">Aucun plan préventif.</p>{% endfor %}
+    {% if records %}<h3>Dernières interventions</h3>
+    <ul class="compact">{% for r in records %}<li>{{ r.date|date:"d/m/Y" }} · {{ r.get_kind_display }} · {{ r.description|truncatechars:80 }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Nomenclature ({{ components|length }}) <a class="small" href="{% url 'fleet:component_create' %}?aircraft={{ ac.pk }}&next={{ request.path|urlencode }}">+ composant</a></h2>
+    <table><tbody>
+      {% for c in components %}
+      <tr><td>{{ c.get_category_display }}</td><td><a href="{% url 'fleet:component_edit' c.pk %}?next={{ request.path|urlencode }}">{{ c.brand }} {{ c.reference }}</a>{% if c.quantity > 1 %} ×{{ c.quantity }}{% endif %}</td>
+        <td class="num">{% if c.price %}{{ c.price }} €{% endif %}</td></tr>
+      {% empty %}<tr><td class="muted">Aucun composant référencé.</td></tr>{% endfor %}
+    </tbody></table>
+    {% if bom_total %}<p class="right muted">Total pièces : <b>{{ bom_total }} €</b></p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Firmwares actuels <a class="small" href="{% url 'fleet:firmware_create' %}?aircraft={{ ac.pk }}">+ flash</a></h2>
+    <table><tbody>
+      {% for fw in firmware %}
+      <tr><td>{{ fw.get_target_display }}</td><td><a href="{% url 'fleet:firmware_detail' fw.pk %}"><b>{{ fw.version }}</b></a></td>
+        <td>{{ fw.date|date:"d/m/Y" }}</td><td>{% if fw.config_dump %}config ✓{% endif %}</td></tr>
+      {% empty %}<tr><td class="muted">Aucune version enregistrée.</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Batteries compatibles</h2>
+    <ul class="compact">{% for b in batteries %}<li><a href="{% url 'fleet:battery_edit' b.pk %}">{{ b }}</a> · {{ b.cycles }} cycles · <span class="pill b-{{ b.status }}">{{ b.get_status_display }}</span></li>
+      {% empty %}<li class="muted">Aucune.</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2>Documents</h2>
+    <ul class="compact">{% for d in documents %}<li><a href="{% url 'compliance:document_edit' d.pk %}">{{ d.title }}</a> · {{ d.get_category_display }}{% if d.expires_on %} · exp. {{ d.expires_on|date:"d/m/Y" }}{% endif %}</li>
+      {% empty %}<li class="muted">Aucun document lié.</li>{% endfor %}</ul>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Derniers vols <a class="small" href="{% url 'ops:flight_list' %}?aircraft={{ ac.pk }}">tout voir</a></h2>
+  <table><tbody>
+    {% for f in flights %}<tr><td><a href="{% url 'ops:flight_edit' f.pk %}">{{ f.date|date:"d/m/Y H:i" }}</a></td><td>{{ f.duration_min }} min</td>
+      <td>{{ f.location }}</td><td>{{ f.get_category_display }}</td><td>{{ f.batteries.all|join:", " }}</td><td>{% if f.incident %}⚠ incident{% endif %}</td></tr>
+    {% empty %}<tr><td class="muted">Aucun vol.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

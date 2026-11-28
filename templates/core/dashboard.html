@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><b>{{ year_minutes|minutes_hm }}</b><span>de vol en {{ year }}</span></div>
+  <div class="kpi"><b>{{ year_count }}</b><span>vols en {{ year }} · {{ mission_count }} prestations</span></div>
+  <div class="kpi"><b>{{ month_count }}</b><span>vols ce mois</span></div>
+  <div class="kpi"><b>{{ last_30|minutes_hm }}</b><span>sur 30 jours</span></div>
+  <div class="kpi"><b>{{ battery_ok }}</b><span>batteries en service</span></div>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>À traiter</h2>
+    {% include "core/_alerts.html" %}
+  </section>
+  <section class="card">
+    <h2>Parc</h2>
+    <ul class="fleet">
+      {% for ac in aircraft %}
+      <li><a href="{{ ac.get_absolute_url }}">{{ ac.name }}</a>
+        <span class="muted">{{ ac.get_kind_display }} · {{ ac.total_hours_display }}</span>
+        <span class="pill {{ ac.status }}">{{ ac.get_status_display }}</span></li>
+      {% empty %}
+      <li class="muted">Aucun aéronef. <a href="{% url 'fleet:aircraft_create' %}">Ajouter le premier</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Derniers vols <a class="small" href="{% url 'ops:flight_list' %}">tout voir</a></h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Date</th><th>Aéronef</th><th>Durée</th><th>Lieu</th><th>Catégorie</th><th>Nature</th></tr></thead>
+    <tbody>
+    {% for f in recent_flights %}
+      <tr><td><a href="{% url 'ops:flight_edit' f.pk %}">{{ f.date|date:"d/m/Y H:i" }}</a></td><td>{{ f.aircraft }}</td>
+        <td>{{ f.duration_min }} min</td><td>{{ f.location }}</td><td>{{ f.get_category_display }}</td><td>{{ f.get_purpose_display }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="muted">Aucun vol enregistré.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

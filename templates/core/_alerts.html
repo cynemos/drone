@@ -1,0 +1,9 @@
+{% if alerts %}
+<ul class="alerts">
+  {% for a in alerts %}
+  <li class="{{ a.level }}"><span class="tag">{{ a.category }}</span> <a href="{{ a.url }}">{{ a.message }}</a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="ok-msg">Tout est en ordre : aucune échéance proche.</p>
+{% endif %}

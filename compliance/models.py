@@ -1,0 +1,91 @@
+from django.conf import settings
+from django.db import models
+from django.urls import reverse
+from django.utils import timezone
+
+from fleet.models import Aircraft
+
+
+class ExpiringMixin(models.Model):
+    expires_on = models.DateField("expire le", null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def days_left(self):
+        if not self.expires_on:
+            return None
+        return (self.expires_on - timezone.localdate()).days
+
+    @property
+    def expiry_state(self):
+        d = self.days_left
+        if d is None:
+            return "none"
+        if d < 0:
+            return "expired"
+        if d <= settings.ALERT_DAYS_BEFORE_EXPIRY:
+            return "soon"
+        return "ok"
+
+
+class Certificate(ExpiringMixin):
+    class Kind(models.TextChoices):
+        A1A3 = "A1A3", "Formation en ligne A1/A3 (catégorie Ouverte)"
+        A2 = "A2", "Certificat d'aptitude A2"
+        CATT = "CATT", "CATT – certificat théorique télépilote (STS)"
+        STS01 = "STS-01", "Attestation pratique STS-01"
+        STS02 = "STS-02", "Attestation pratique STS-02"
+        LEGACY = "legacy", "Ancien titre national (théorique / attestation de suivi)"
+        RADIO = "radio", "Certificat radio / phraséologie"
+        FIRST_AID = "first_aid", "Secourisme"
+        OTHER = "other", "Autre"
+
+    kind = models.CharField("type", max_length=12, choices=Kind.choices)
+    number = models.CharField("numéro", max_length=100, blank=True)
+    issuer = models.CharField("délivré par", max_length=150, blank=True, help_text="DGAC, organisme de formation…")
+    issued_on = models.DateField("délivré le", null=True, blank=True)
+    file = models.FileField("scan / PDF", upload_to="certificates/", blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "certificat télépilote"
+        ordering = ["expires_on"]
+
+    def __str__(self):
+        return self.get_kind_display() + (f" n° {self.number}" if self.number else "")
+
+    def get_absolute_url(self):
+        return reverse("compliance:certificate_list")
+
+
+class Document(ExpiringMixin):
+    class Category(models.TextChoices):
+        OPERATOR = "operator", "Enregistrement exploitant UAS (FRA…)"
+        AIRCRAFT_REG = "aircraft_reg", "Enregistrement aéronef AlphaTango"
+        INSURANCE = "insurance", "Assurance RC"
+        MANEX = "manex", "MANEX / manuel d'exploitation"
+        DECLARATION = "declaration", "Déclaration d'activité / STS"
+        AUTHORISATION = "authorisation", "Autorisation (préfecture, CTR, militaire…)"
+        INVOICE = "invoice", "Facture d'achat"
+        MANUAL = "manual", "Notice constructeur"
+        OTHER = "other", "Autre"
+
+    title = models.CharField("titre", max_length=200)
+    category = models.CharField("catégorie", max_length=20, choices=Category.choices)
+    reference = models.CharField("référence / n° de police", max_length=150, blank=True)
+    aircraft = models.ManyToManyField(Aircraft, related_name="documents", blank=True, verbose_name="aéronefs concernés")
+    issued_on = models.DateField("date", null=True, blank=True)
+    file = models.FileField("fichier", upload_to="documents/%Y/", blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "document"
+        ordering = ["category", "title"]
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("compliance:document_list")

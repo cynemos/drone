@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cyneprod",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["manage.py", "runserver", "8077"],
+      "env": { "DJANGO_DEBUG": "1" },
+      "port": 8077
+    }
+  ]
+}

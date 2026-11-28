@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Supprimer « {{ object }} » ?</h1>
+  <p>Cette action est définitive.</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn danger" type="submit">Oui, supprimer</button>
+    <a class="btn" href="{{ list_url }}">Annuler</a>
+  </form>
+</div>
+{% endblock %}

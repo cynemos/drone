@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cyneprod
+      POSTGRES_USER: cyneprod
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cyneprod"]
+      interval: 10s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://cyneprod:${POSTGRES_PASSWORD}@db:5432/cyneprod
+      MEDIA_ROOT: /data/media
+    volumes:
+      - ./data/media:/data/media
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Only reachable from the host: the reverse proxy forwards drone.cyneprod.org here.
+      - "127.0.0.1:${CYNEPROD_PORT:-8077}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 30s
+
+  # Daily alert digest (ntfy / e-mail) at ALERT_HOUR, local time.
+  scheduler:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://cyneprod:${POSTGRES_PASSWORD}@db:5432/cyneprod
+      TZ: Europe/Paris
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c 'while true; do
+        now=$$(date +%s); target=$$(date -d "today ${ALERT_HOUR:-07}:00" +%s);
+        [ $$now -ge $$target ] && target=$$((target + 86400));
+        sleep $$((target - now)); python manage.py send_alerts; done'

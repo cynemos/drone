@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load cyne %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ title }}</h1>
+  <a class="btn primary" href="{{ create_url }}">+ Ajouter</a>
+</div>
+<form class="filters" method="get" hx-get="{{ list_url }}" hx-trigger="input changed delay:300ms from:input[name=q], change"
+      hx-target="#results" hx-select="#results" hx-push-url="true">
+  {% if crud.search %}<input type="search" name="q" value="{{ q }}" placeholder="Rechercher…">{% endif %}
+  {% for f in filters %}
+  <select name="{{ f.name }}">
+    <option value="">{{ f.label|capfirst }} : tous</option>
+    {% for val, lab in f.options %}<option value="{{ val }}" {% if f.current == val|stringformat:"s" %}selected{% endif %}>{{ lab }}</option>{% endfor %}
+  </select>
+  {% endfor %}
+</form>
+<div id="results">
+  <div class="tablewrap">
+  <table>
+    <thead><tr>{% for label, attr in crud.columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for obj in object_list %}
+      <tr>
+        {% for label, attr in crud.columns %}
+          <td>{% if forloop.first %}<a href="{% url row_url obj.pk %}">{{ obj|cell:attr }}</a>{% else %}{{ obj|cell:attr }}{% endif %}</td>
+        {% endfor %}
+      </tr>
+    {% empty %}
+      <tr><td colspan="{{ crud.columns|length }}" class="muted">Rien pour l'instant.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if is_paginated %}
+  <p class="pager">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">← précédent</a>{% endif %}
+    page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">suivant →</a>{% endif %}
+  </p>
+  {% endif %}
+</div>
+{% endblock %}
