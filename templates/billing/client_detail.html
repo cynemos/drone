@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "user" 14 %} {{ object.get_status_display|lower }} · {{ object.get_kind_display|lower }}{% if object.source %} · {{ object.source }}{% endif %}</div>
+    <h1>{{ object.name }}</h1>
+    <p class="muted small">{{ object.contact }}{% if object.email %} · <a href="mailto:{{ object.email }}">{{ object.email }}</a>{% endif %}{% if object.phone %} · <a href="tel:{{ object.phone }}">{{ object.phone }}</a>{% endif %}{% if object.city %} · {{ object.postcode }} {{ object.city }}{% endif %}</p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'billing:client_edit' object.pk %}">{% icon "edit" 16 %} Modifier</a>
+    <a class="btn" href="{% url 'billing:quote_create' %}?client={{ object.pk }}">{% icon "file" 16 %} Devis</a>
+    <a class="btn primary" href="{% url 'billing:invoice_create' %}?client={{ object.pk }}">{% icon "euro" 16 %} Facture</a>
+  </div>
+</div>
+<div class="kpis">
+  <div class="kpi accent"><div class="label">CA facturé HT</div><div class="value">{{ ca|floatformat:0 }} <small>€</small></div><div class="foot">depuis le début</div></div>
+  <div class="kpi"><div class="label">À encaisser</div><div class="value">{{ due|floatformat:0 }} <small>€</small></div><div class="foot">factures émises non payées</div></div>
+  <div class="kpi"><div class="label">Devis</div><div class="value">{{ quotes|length }}</div><div class="foot">{{ invoices|length }} facture(s)</div></div>
+  <div class="kpi"><div class="label">Missions</div><div class="value">{{ missions|length }}</div><div class="foot">au nom du client</div></div>
+</div>
+<div class="grid2">
+  <section class="card">
+    <div class="section-title">Suivi commercial</div>
+    <form method="post" action="{% url 'billing:interaction_add' object.pk %}" class="taskform">{% csrf_token %}
+      <div class="fields">{% for field in form %}{% include "core/_field.html" %}{% endfor %}</div>
+      <button class="btn primary small">{% icon "plus" 14 %} Ajouter</button></form>
+    <ul class="timeline">{% for it in interactions %}
+      <li class="{% if it.next_date and not it.done %}{% if it.next_date <= today %}due{% endif %}{% endif %}">
+        <div><b>{{ it.date|date:"d/m/Y" }}</b> · {{ it.get_kind_display }}<br>{{ it.summary|linebreaksbr }}
+          {% if it.next_action or it.next_date %}<br><small class="{% if it.done %}muted{% else %}accent{% endif %}">→ {{ it.next_action|default:"Action" }}{% if it.next_date %} le {{ it.next_date|date:"d/m/Y" }}{% endif %}{% if it.done %} (faite){% endif %}</small>{% endif %}</div>
+        <div class="status-row">
+          {% if it.next_action or it.next_date %}<form method="post" action="{% url 'billing:interaction_done' it.pk %}">{% csrf_token %}<button class="btn ghost small">{% if it.done %}Rouvrir{% else %}Fait{% endif %}</button></form>{% endif %}
+          <form method="post" action="{% url 'billing:interaction_delete' it.pk %}">{% csrf_token %}<button class="iconbtn" title="Supprimer">{% icon "trash" 14 %}</button></form></div>
+      </li>{% empty %}<li class="muted">Aucun échange noté.</li>{% endfor %}</ul>
+  </section>
+  <div>
+    <section class="card"><div class="section-title">Devis</div>
+      <ul class="list-rows">{% for q in quotes %}<li><div><a href="{{ q.get_absolute_url }}" class="mono">{{ q.number }}</a> · {{ q.subject }}<br><small class="muted">{{ q.date|date:"d/m/Y" }} · {{ q.total|floatformat:2 }} €</small></div>
+        <span class="end">{% include "billing/_pill.html" with st=q.status label=q.get_status_display %}</span></li>{% empty %}<li class="muted">Aucun devis.</li>{% endfor %}</ul></section>
+    <section class="card"><div class="section-title">Factures</div>
+      <ul class="list-rows">{% for i in invoices %}<li><div><a href="{{ i.get_absolute_url }}" class="mono">{{ i.number|default:"brouillon" }}</a> · {{ i.label }} · {{ i.subject }}<br><small class="muted">{{ i.date|date:"d/m/Y" }} · {{ i.due_total|floatformat:2 }} €{% if i.overdue %} · <span class="danger">en retard</span>{% endif %}</small></div>
+        <span class="end">{% include "billing/_pill.html" with st=i.status label=i.get_status_display %}</span></li>{% empty %}<li class="muted">Aucune facture.</li>{% endfor %}</ul></section>
+    {% if missions %}<section class="card"><div class="section-title">Missions</div>
+      <ul class="list-rows">{% for m in missions %}<li><div><a href="{% url 'missions:mission_detail' m.pk %}">{{ m.reference }}</a> · {{ m.title }}<br><small class="muted">{{ m.start_date|date:"d/m/Y" }}</small></div></li>{% endfor %}</ul></section>{% endif %}
+    {% include "billing/_emails.html" %}
+  </div>
+</div>
+{% endblock %}

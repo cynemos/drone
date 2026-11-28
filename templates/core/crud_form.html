@@ -9,7 +9,7 @@
     <a class="btn ghost" href="{{ list_url }}">← {{ title }}</a>
   </div>
 </div>
-<form method="post" enctype="multipart/form-data" {% if form.is_multipart %}hx-boost="false"{% endif %}>
+<form method="post" enctype="multipart/form-data" {% if form.is_multipart %}hx-boost="false"{% endif %} {% if crud.name == 'flight' %}data-offline{% endif %}>
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="flash error">{{ form.non_field_errors }}</div>{% endif %}
   {% if form.latitude and form.radius_m %}

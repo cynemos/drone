@@ -90,7 +90,10 @@ def collect_alerts():
                            "message": f"{t.mission.reference} : « {t.label} » avant le {t.due_date:%d/%m}", "url": url})
 
     from billing.compta import alerts as billing_alerts
+    from ops.views import occurrence_alerts, recency_alerts
 
-    alerts += billing_alerts()
+    from studio.views import studio_alerts
+
+    alerts += billing_alerts() + occurrence_alerts() + recency_alerts() + studio_alerts()
     alerts.sort(key=lambda a: (a["level"] != "danger", a["category"]))
     return alerts

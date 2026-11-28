@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Devis {{ q.number }}{% endblock %}
+{% block content %}
+<div class="public-page">
+  <div class="brand" style="justify-content:center;margin-bottom:1rem">
+    <span class="brand-mark">{% icon "drone" 26 %}</span><span class="brand-text">CYNE<b>PROD</b><small>prises de vues aériennes</small></span>
+  </div>
+  <section class="card hud">
+    <div class="eyebrow">devis {{ q.number }} · {{ q.client }}</div>
+    <h1>{{ q.subject }}</h1>
+    <div class="kpis">
+      <div class="kpi accent"><div class="label">Montant</div><div class="value">{{ q.total|floatformat:2 }} <small>€</small></div><div class="foot">{% if q.vat_applies %}TTC{% else %}TVA non applicable, art. 293 B du CGI{% endif %}</div></div>
+      <div class="kpi"><div class="label">Valable jusqu'au</div><div class="value">{{ q.valid_until|date:"d/m/Y" }}</div><div class="foot">émis le {{ q.date|date:"d/m/Y" }}</div></div>
+      {% if q.deposit_pct %}<div class="kpi"><div class="label">Acompte</div><div class="value">{{ q.deposit_pct }} <small>%</small></div><div class="foot">{{ q.deposit_amount|floatformat:2 }} € à la commande</div></div>{% endif %}
+    </div>
+    {% include "billing/_lines_view.html" with piece=q %}
+    <p><a class="btn ghost" href="{% url 'public_quote_pdf' q.token %}" target="_blank" hx-boost="false">{% icon "download" 16 %} Télécharger le devis (PDF)</a></p>
+  </section>
+  {% if q.status == 'accepted' or q.status == 'invoiced' %}
+    <div class="flash success">Devis accepté{% if q.accepted_by %} par {{ q.accepted_by }}{% endif %} le {{ q.answered_at|date:"d/m/Y à H:i" }}. Merci !</div>
+  {% elif q.status == 'refused' %}
+    <div class="flash info">Devis décliné le {{ q.answered_at|date:"d/m/Y" }}. Merci pour votre réponse.</div>
+  {% else %}
+  <form method="post" class="card" hx-boost="false">{% csrf_token %}
+    <div class="section-title">Votre réponse</div>
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <div class="fields">
+      <div class="field"><label for="name">Nom et qualité du signataire *</label><input id="name" name="name" maxlength="150" placeholder="ex. Marie Martin, gérante"></div>
+      <div class="field"><label for="comment">Commentaire (facultatif)</label><textarea id="comment" name="comment" rows="3"></textarea></div>
+      <div class="field check"><label><input type="checkbox" name="agree" value="1"> Bon pour accord : j'accepte ce devis{% if q.clauses.exists %} et ses conditions particulières{% endif %}.</label></div>
+    </div>
+    <div class="form-actions"><button class="btn ghost" name="action" value="refuse" formnovalidate>Décliner</button>
+      <button class="btn primary" name="action" value="accept">{% icon "check" 16 %} Accepter le devis</button></div>
+    <p class="muted small">La date, l'heure et l'adresse IP de l'acceptation sont enregistrées.</p>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "core/crud_list.html" %}{% load cyne %}
+{% block extra_actions %}<a class="btn ghost" href="https://www.aviationreporting.eu" target="_blank" rel="noopener">{% icon "tower" 16 %} Portail de déclaration</a>{% endblock %}
+{% block results %}
+<div class="card aside-tip"><p class="small" style="margin:0">Déclaration obligatoire à l'autorité <b>sous 72 h</b> (règlement UE 2019/947 art. 19, règlement 376/2014) :
+  blessure grave ou décès, aéronef habité impliqué, et en catégorie spécifique les événements graves. Les autres événements se notent ici pour le retour d'expérience.
+  Vérifie la procédure en vigueur auprès de la DGAC.</p></div>
+{{ block.super }}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Envoyer {{ d }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "send" 14 %} livraison · {{ d.mission.reference }}</div><h1>{{ d }}</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'studio:deliverable_edit' d.pk %}">← Livrable</a></div>
+</div>
+{% if not configured %}<div class="flash warning">Envoi d'e-mails non configuré sur le serveur (<code>EMAIL_*</code> dans <code>.env</code>). Tu peux copier le lien ci-dessous et l'envoyer toi-même.</div>{% endif %}
+<form method="post">{% csrf_token %}
+  <section class="card hud"><div class="fields">{% for field in form %}{% include "core/_field.html" %}{% endfor %}</div>
+    <p class="small">Lien client : <span class="mono">{{ link }}</span></p></section>
+  <div class="form-actions"><div></div><button class="btn primary">{% icon "send" 16 %} Envoyer</button></div>
+</form>
+{% endblock %}

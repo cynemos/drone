@@ -2,17 +2,17 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="pagehead">
-  <div><div class="eyebrow">{% icon "file" 14 %} {{ kind|lower }} · {% if object %}modifier{% else %}nouveau{% endif %}</div><h1>{{ title }}</h1></div>
+  <div><div class="eyebrow">{% icon "file" 14 %} {{ kind|lower }} · {% if object %}modifier{% else %}nouveau{% endif %}{% if vat %} · TVA applicable{% else %} · franchise de TVA{% endif %}</div><h1>{{ title }}</h1></div>
   <div class="actions">{% if object %}<a class="btn ghost" href="{{ object.get_absolute_url }}">{% icon "eye" 16 %} Voir</a>{% endif %}
     <a class="btn ghost" href="{% if kind == 'Devis' %}{% url 'billing:quote_list' %}{% else %}{% url 'billing:invoice_list' %}{% endif %}">← {% if kind == 'Devis' %}Devis{% else %}Factures{% endif %}</a></div>
 </div>
 {% if not clients %}<div class="flash warning">Aucun client : <a href="{% url 'billing:client_create' %}?next={{ request.path|urlencode }}">crée d'abord un client</a>.</div>{% endif %}
-<form method="post" class="piece-editor">
+<form method="post" class="piece-editor {% if vat %}with-vat{% endif %}" data-default-vat="{{ default_vat }}">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="flash error">{{ form.non_field_errors }}</div>{% endif %}
   <section class="card hud">
     <div class="section-title">En-tête</div>
-    <div class="fields">{% for field in form %}{% include "core/_field.html" %}{% endfor %}</div>
+    <div class="fields">{% for field in form %}{% if field.name != 'clauses' %}{% include "core/_field.html" %}{% endif %}{% endfor %}</div>
   </section>
   <section class="card">
     <div class="section-title">Lignes</div>
@@ -20,17 +20,34 @@
     {% if lines.non_form_errors %}<div class="flash error">{{ lines.non_form_errors }}</div>{% endif %}
     <div class="tablewrap">
     <table class="lines-table">
-      <thead><tr><th>Désignation</th><th class="right">Qté</th><th>Unité</th><th class="right">P.U. (€)</th><th class="right">Montant</th><th></th></tr></thead>
+      <thead><tr><th>Désignation</th><th class="right">Qté</th><th>Unité</th><th class="right">P.U. HT (€)</th><th class="right col-vat">TVA %</th><th class="right">Montant HT</th><th></th></tr></thead>
       <tbody id="line-rows">
         {% for f in lines %}{% include "billing/_line.html" %}{% endfor %}
       </tbody>
-      <tfoot><tr><td colspan="4"><button type="button" class="btn small" id="add-line">{% icon "plus" 14 %} Ajouter une ligne</button></td>
-        <td class="right"><span class="muted small">Total HT</span><br><b class="big mono" id="piece-total">0,00 €</b></td><td></td></tr></tfoot>
+      <tfoot><tr><td colspan="4">
+          <div class="status-row">
+            <button type="button" class="btn small" id="add-line">{% icon "plus" 14 %} Ligne vide</button>
+            {% if services %}<select id="catalogue" aria-label="Ajouter depuis le catalogue">
+              <option value="">+ depuis le catalogue…</option>
+              {% for s in services %}<option value="{{ s.pk }}">{{ s.get_category_display }} · {{ s.name }} ({{ s.unit_price }} €/{{ s.get_unit_display }})</option>{% endfor %}
+            </select>{% else %}<a class="small" href="{% url 'billing:service_create' %}">Créer un catalogue de prestations</a>{% endif %}
+          </div></td>
+        <td class="col-vat"></td>
+        <td class="right"><span class="muted small">Total HT</span><br><b class="big mono" id="piece-total">0,00 €</b>
+          {% if vat %}<br><span class="muted small">TTC <b class="mono" id="piece-ttc">0,00 €</b></span>{% endif %}</td><td></td></tr></tfoot>
     </table>
     </div>
     <template id="line-template">{% with f=lines.empty_form %}{% include "billing/_line.html" %}{% endwith %}</template>
-    <p class="muted small">TVA non applicable, art. 293 B du CGI : total HT = net à payer.</p>
+    {{ services_json|json_script:"services-data" }}
+    {% if not vat %}<p class="muted small">TVA non applicable, art. 293 B du CGI : total HT = net à payer.</p>{% endif %}
   </section>
+  {% if form.clauses %}
+  <section class="card">
+    <div class="section-title">Conditions particulières imprimées sur le devis</div>
+    <div class="fields">{% with field=form.clauses %}{% include "core/_field.html" %}{% endwith %}</div>
+    <p class="small"><a href="{% url 'billing:clause_list' %}">Gérer les clauses</a> · modèles à adapter, à faire valider par un juriste au besoin.</p>
+  </section>
+  {% endif %}
   <div class="form-actions"><div></div><button class="btn primary" type="submit">{% icon "check" 16 %} Enregistrer</button></div>
 </form>
 {% endblock %}

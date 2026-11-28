@@ -384,3 +384,28 @@ tr.highlight td { background: rgba(34,211,238,.08); }
 .piece-grid .viewer { height: 92vh; }
 @media (max-width: 1200px) { .piece-grid { grid-template-columns: 1fr; } }
 td.mono, th.right { white-space: nowrap; }
+
+.piece-editor:not(.with-vat) .col-vat { display: none; }
+.lines-table .w-vat { width: 6rem; }
+.alerts li.info { border-left-color: var(--accent-2); }
+.copyline input { width: 100%; font-size: .78rem; }
+.public-page { max-width: 880px; margin: 2rem auto; }
+.timeline li.due { border-left: 3px solid var(--warn); padding-left: .6rem; }
+.timeline li.past { opacity: .5; }
+.accent { color: var(--accent); } .danger { color: var(--danger); }
+.kpi.danger .value { color: var(--danger); }
+
+.wx td, .wx th { padding: .3rem .5rem; }
+.wx tr.wx-warn td { background: rgba(251,191,36,.08); }
+.wx tr.wx-danger td { background: rgba(248,113,113,.12); }
+.wx tr.wx-night td { opacity: .55; }
+
+li.queued, tr.queued { outline: 1px dashed var(--warn); }
+
+.timeform { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .6rem; }
+.kanban { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: .8rem; overflow-x: auto; }
+.kanban .col-k { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; min-height: 160px; }
+.kanban .col-k h3 { font: 600 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 .6rem; }
+.kanban .item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .65rem; margin-bottom: .5rem; }
+.kanban .item.late { border-color: rgba(248,113,113,.5); }
+.chrono { color: var(--warn); }

@@ -1,0 +1,41 @@
+{% load cyne %}
+<section class="card hud" id="production">
+  <h2>{% icon "film" %} Production vidéo
+    <a class="small" href="{% url 'studio:deliverable_create' m.pk %}">+ livrable</a></h2>
+  <div class="grid2" style="margin-bottom:0">
+    <div>
+      <div class="section-title">Livrables</div>
+      <ul class="list-rows">{% for d in m.deliverables.all %}
+        <li><span class="led {% if d.status == 'approved' %}active{% elif d.late %}grounded{% elif d.status == 'changes' %}check{% else %}{% endif %}"></span>
+          <div><a href="{% url 'studio:deliverable_edit' d.pk %}"><b>{{ d.title }}</b></a> <span class="mono small">v{{ d.version }}</span> · {{ d.get_kind_display }}<br>
+            <small class="muted">{{ d.get_status_display }}{% if d.due_date %} · pour le {{ d.due_date|date:"d/m/Y" }}{% endif %}{% if d.approved_by %} · validé par {{ d.approved_by }}{% endif %}</small>
+            {% if d.client_feedback %}<br><small class="accent">{{ d.client_feedback|linebreaksbr }}</small>{% endif %}</div>
+          <div class="end status-row">
+            {% if d.delivery_url %}<a class="btn small" href="{% url 'studio:deliverable_send' d.pk %}">{% icon "send" 14 %} Envoyer</a>{% endif %}
+            {% if d.status == 'changes' or d.status == 'approved' %}<form method="post" action="{% url 'studio:deliverable_status' d.pk %}">{% csrf_token %}<input type="hidden" name="new_version" value="1"><button class="btn ghost small">v{{ d.version|add:1 }}</button></form>{% endif %}
+          </div></li>
+      {% empty %}<li class="muted">Aucun livrable : rushes, film monté, photos…</li>{% endfor %}</ul>
+    </div>
+    <div>
+      <div class="section-title">Temps de post-production</div>
+      {% with entries=m.time_entries.all %}
+      <ul class="list-rows">{% for t in entries %}
+        <li><span class="led {% if t.running %}check{% elif t.invoice_id %}active{% endif %}"></span>
+          <div>{{ t.get_task_display }}{% if t.note %} · {{ t.note }}{% endif %}<br><small class="muted">{{ t.date|date:"d/m/Y" }}{% if t.invoice_id %} · facturé{% elif not t.billable %} · non facturable{% endif %}</small></div>
+          <span class="end status-row"><b class="mono">{% if t.running %}<span class="chrono" data-start="{{ t.started_at|date:'c' }}">en cours</span>{% else %}{{ t.minutes|minutes_hm }}{% endif %}</b>
+            {% if t.running %}<form method="post" action="{% url 'studio:time_stop' t.pk %}">{% csrf_token %}<button class="btn primary small">Stop</button></form>
+            {% elif not t.invoice_id %}<form method="post" action="{% url 'studio:time_delete' t.pk %}">{% csrf_token %}<button class="iconbtn" title="Supprimer">{% icon "trash" 14 %}</button></form>{% endif %}</span></li>
+      {% empty %}<li class="muted">Aucun temps saisi.</li>{% endfor %}</ul>
+      {% endwith %}
+      <form method="post" action="{% url 'studio:time_add' m.pk %}" class="timeform">{% csrf_token %}
+        <select name="task">{% for val, lab in time_tasks %}<option value="{{ val }}">{{ lab }}</option>{% endfor %}</select>
+        <input type="number" name="minutes" min="0" step="5" placeholder="min" style="width:5.5rem">
+        <input type="hidden" name="date" value="{% now 'Y-m-d' %}"><input type="hidden" name="billable" value="on">
+        <button class="btn small" name="add" value="1">{% icon "plus" 14 %} Ajouter</button>
+        <button class="btn primary small" name="start" value="1">{% icon "clock" 14 %} Chrono</button>
+      </form>
+      <form method="post" action="{% url 'studio:time_invoice' m.pk %}" style="margin-top:.6rem">{% csrf_token %}
+        <button class="btn ghost small">{% icon "euro" 14 %} Facturer le temps non facturé</button></form>
+    </div>
+  </div>
+</section>

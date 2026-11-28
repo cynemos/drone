@@ -1,0 +1,19 @@
+{% load cyne %}
+{% if wx.status == 'nocoords' %}<p class="muted">Place la zone sur la carte pour obtenir la météo.</p>
+{% elif wx.status == 'past' %}<p class="muted">Mission passée.</p>
+{% elif wx.status == 'far' %}<p class="muted">Prévision disponible à partir du {{ wx.available|date:"d/m/Y" }} (16 jours avant).</p>
+{% elif wx.status == 'error' %}<p class="muted">Météo indisponible ({{ wx.error }}).</p>
+{% else %}
+<div class="status-row" style="margin-bottom:.6rem">
+  <span class="pill {% if wx.worst == 'ok' %}ok{% elif wx.worst == 'warn' %}warn{% else %}danger{% endif %}">{% if wx.worst == 'ok' %}Conditions favorables{% elif wx.worst == 'warn' %}Conditions limites par moments{% else %}Créneaux à éviter{% endif %}</span>
+  <span class="small muted">{{ wx.good_hours }} h favorables de jour · lever {{ wx.sunrise|time:"H:i" }} · coucher {{ wx.sunset|time:"H:i" }} · limite vent {{ wx.max_wind }} km/h{% if not wx.limit_from_aircraft %} (défaut, à régler sur l'aéronef){% endif %}</span>
+</div>
+<div class="tablewrap"><table class="wx">
+  <thead><tr><th>Heure</th><th class="right">Vent</th><th class="right">Rafales</th><th>Dir.</th><th class="right">Pluie</th><th class="right">Visib.</th><th class="right">Nuages</th><th class="right">T°</th><th></th></tr></thead>
+  <tbody>{% for h in wx.hours %}<tr class="wx-{{ h.level }}{% if h.hour < wx.sunrise or h.hour > wx.sunset %} wx-night{% endif %}">
+    <td class="mono">{{ h.hour|time:"H\h" }}</td><td class="right mono">{{ h.wind }}</td><td class="right mono">{{ h.gust }}</td><td>{{ h.dir }}</td>
+    <td class="right mono">{{ h.rain_p }} %{% if h.rain %} · {{ h.rain }} mm{% endif %}</td><td class="right mono">{{ h.vis|default:"—" }} km</td>
+    <td class="right mono">{{ h.cloud }} %</td><td class="right mono">{{ h.temp }}°</td><td class="small">{{ h.issues|join:", " }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="muted small">Open-Meteo · km/h à 10 m (le vent est plus fort en altitude). NOTAM et zones actives : consulter SOFIA Briefing avant le vol.</p>
+{% endif %}

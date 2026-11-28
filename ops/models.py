@@ -40,6 +40,8 @@ class Flight(models.Model):
     )
     client = models.CharField("client / mission", max_length=200, blank=True)
     max_height_m = models.PositiveIntegerField("hauteur max (m)", null=True, blank=True)
+    max_distance_m = models.PositiveIntegerField("éloignement max (m)", null=True, blank=True)
+    log_hash = models.CharField(max_length=64, blank=True, editable=False, db_index=True)
     incident = models.BooleanField("incident / crash", default=False)
     log_file = models.FileField("fichier log (DJI, blackbox…)", upload_to="flight_logs/%Y/", blank=True)
     notes = models.TextField(blank=True)
@@ -152,3 +154,74 @@ class MaintenanceRecord(models.Model):
         super().save(*args, **kwargs)
         if self.new_status and self.aircraft.status != self.new_status:
             Aircraft.objects.filter(pk=self.aircraft_id).update(status=self.new_status)
+
+
+class Occurrence(models.Model):
+    """Safety occurrence (événement de sécurité). Reg. (EU) 2019/947 art. 19 and 376/2014: report within 72 h
+    any occurrence with serious injury / fatality or involving a manned aircraft (and, in the specific category,
+    occurrences under 376/2014)."""
+
+    class Kind(models.TextChoices):
+        LINK_LOSS = "link", "Perte de liaison (C2 / vidéo)"
+        FLYAWAY = "flyaway", "Fly-away / perte de contrôle"
+        CRASH = "crash", "Crash / atterrissage forcé"
+        COLLISION = "collision", "Collision avec un obstacle"
+        NEAR_MISS = "nearmiss", "Quasi-collision avec un aéronef"
+        AIRSPACE = "airspace", "Intrusion dans une zone / hauteur dépassée"
+        INJURY = "injury", "Blessure d'une personne"
+        DAMAGE = "damage", "Dommage à un bien de tiers"
+        BATTERY = "battery", "Incident batterie (gonflement, feu)"
+        OTHER = "other", "Autre"
+
+    class Severity(models.TextChoices):
+        MINOR = "minor", "Incident mineur"
+        SERIOUS = "serious", "Incident grave"
+        ACCIDENT = "accident", "Accident"
+
+    occurred_at = models.DateTimeField("date et heure", default=timezone.now)
+    flight = models.ForeignKey(Flight, on_delete=models.SET_NULL, null=True, blank=True, related_name="occurrences",
+                               verbose_name="vol")
+    aircraft = models.ForeignKey(Aircraft, on_delete=models.PROTECT, related_name="occurrences", verbose_name="aéronef")
+    kind = models.CharField("type d'événement", max_length=10, choices=Kind.choices)
+    severity = models.CharField("gravité", max_length=10, choices=Severity.choices, default=Severity.MINOR)
+    location = models.CharField("lieu", max_length=200, blank=True)
+    serious_injury = models.BooleanField("blessure grave ou décès", default=False)
+    manned_aircraft = models.BooleanField("aéronef habité impliqué", default=False)
+    specific_category = models.BooleanField("vol en catégorie spécifique (STS, PDRA, SORA)", default=False)
+    description = models.TextField("déroulé")
+    causes = models.TextField("causes identifiées", blank=True)
+    actions = models.TextField("actions correctives", blank=True)
+    ground_aircraft = models.BooleanField("immobiliser l'aéronef", default=False,
+                                          help_text="Passe l'aéronef « immobilisé » jusqu'à une maintenance qui le libère.")
+    reported = models.BooleanField("déclaré à l'autorité", default=False)
+    reported_on = models.DateField("déclaré le", null=True, blank=True)
+    report_reference = models.CharField("référence de déclaration", max_length=100, blank=True)
+    attachment = models.FileField("photos / pièces", upload_to="evenements/%Y/", blank=True)
+
+    class Meta:
+        ordering = ["-occurred_at"]
+        verbose_name = "événement de sécurité"
+
+    def __str__(self):
+        return f"{self.occurred_at:%d/%m/%Y} · {self.get_kind_display()} · {self.aircraft}"
+
+    def get_absolute_url(self):
+        return reverse("ops:occurrence_edit", args=[self.pk])
+
+    @property
+    def mandatory(self):
+        return (self.serious_injury or self.manned_aircraft or self.kind in (self.Kind.INJURY, self.Kind.NEAR_MISS)
+                or self.severity == self.Severity.ACCIDENT
+                or (self.specific_category and self.severity != self.Severity.MINOR))
+
+    @property
+    def deadline(self):
+        return self.occurred_at + timedelta(hours=72)
+
+    def save(self, *args, **kwargs):
+        if self.flight and not self.aircraft_id:
+            self.aircraft = self.flight.aircraft
+        super().save(*args, **kwargs)
+        if self.ground_aircraft and self.aircraft.status != Aircraft.Status.GROUNDED:
+            self.aircraft.status = Aircraft.Status.GROUNDED
+            self.aircraft.save(update_fields=["status"])

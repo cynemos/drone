@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Récence pilote{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "clock" 14 %} maintien des compétences</div><h1>Récence pilote</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'ops:log_import' %}">{% icon "upload" 16 %} Importer des logs</a>
+    <a class="btn primary" href="{% url 'ops:flight_create' %}?purpose=training">{% icon "plus" 16 %} Vol d'entraînement</a></div>
+</div>
+<p class="muted">Bonne pratique : au moins {{ target }} vols par catégorie sur les {{ days }} derniers jours avant une prestation (pas une obligation réglementaire en catégorie Ouverte ; à intégrer au MANEX en catégorie spécifique).</p>
+<div class="grid2">
+  {% for r in rows %}
+  <section class="card {% if r.cert %}hud{% endif %}">
+    <div class="threshold">
+      <div class="gauge {% if r.ok %}ok{% elif r.flights %}warn{% else %}danger{% endif %}" style="--p:{{ r.pct }}"><span>{{ r.flights }}/{{ target }}</span></div>
+      <div><b>{{ r.label }}</b>{% if r.cert %} <span class="pill ok">titre détenu</span>{% else %} <span class="pill retired">pas de titre</span>{% endif %}<br>
+        <small class="muted">{{ r.flights }} vol{{ r.flights|pluralize }} · {{ r.minutes|minutes_hm }} sur {{ days }} j · dernier : {{ r.last|date:"d/m/Y"|default:"jamais" }}</small></div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+<div class="grid2">
+  <section class="card"><div class="section-title">Par type d'aéronef ({{ days }} j)</div>
+    <ul class="list-rows">{% for k in by_kind %}<li><div><b>{{ k.label }}</b><br><small class="muted">dernier vol {{ k.last|date:"d/m/Y"|default:"—" }}</small></div>
+      <span class="end mono">{{ k.flights }} vols · {{ k.minutes|minutes_hm }}</span></li>{% empty %}<li class="muted">Aucun vol.</li>{% endfor %}</ul></section>
+  <section class="card"><div class="section-title">Heures de vol par mois</div>
+    <div class="months">{% for m in months %}<div class="month" title="{{ m.label }} : {{ m.minutes|minutes_hm }}"><div class="col"><i style="height:{{ m.pct }}%"></i></div><small>{{ m.label }}</small></div>{% endfor %}</div></section>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Production vidéo{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "film" 14 %} post-production</div><h1>Production vidéo</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'missions:mission_list' %}">{% icon "map" 16 %} Missions</a></div>
+</div>
+<div class="kpis">
+  <div class="kpi accent"><div class="label">Temps ce mois</div><div class="value">{{ month_minutes|minutes_hm }}</div><div class="foot">{% for t, m in per_task|slice:":3" %}{{ t }} {{ m|minutes_hm }}{% if not forloop.last %} · {% endif %}{% endfor %}</div></div>
+  <div class="kpi"><div class="label">Chronos en cours</div><div class="value">{{ running|length }}</div><div class="foot">{% for t in running %}{{ t.mission.reference }} {% endfor %}</div></div>
+  <div class="kpi"><div class="label">Temps non facturé</div><div class="value">{{ unbilled|length }}</div><div class="foot">mission(s) · {{ rate }} €/h</div></div>
+</div>
+{% if running %}<section class="card"><div class="section-title">Chronos en cours</div>
+  <ul class="list-rows">{% for t in running %}<li><span class="led check"></span><div><a href="{% url 'missions:mission_detail' t.mission.pk %}#production">{{ t.mission.reference }}</a> · {{ t.get_task_display }}</div>
+    <span class="end status-row"><b class="mono chrono" data-start="{{ t.started_at|date:'c' }}">…</b>
+      <form method="post" action="{% url 'studio:time_stop' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn primary small">Stop</button></form></span></li>{% endfor %}</ul></section>{% endif %}
+<div class="kanban">
+  {% for val, label, items in cols %}
+  <div class="col-k"><h3>{{ label }} · {{ items|length }}</h3>
+    {% for d in items %}<div class="item {% if d.late %}late{% endif %}">
+      <a href="{% url 'studio:deliverable_edit' d.pk %}"><b>{{ d.title }}</b></a> <span class="mono small">v{{ d.version }}</span><br>
+      <small class="muted"><a href="{% url 'missions:mission_detail' d.mission.pk %}#production">{{ d.mission.reference }}</a> · {{ d.get_kind_display }}{% if d.due_date %} · {{ d.due_date|date:"d/m" }}{% endif %}</small>
+    </div>{% empty %}<p class="muted small">—</p>{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% if unbilled %}<section class="card" style="margin-top:1rem"><div class="section-title">Temps facturable non facturé</div>
+  <ul class="list-rows">{% for u in unbilled %}<li><div><a href="{% url 'missions:mission_detail' u.mission__pk %}#production">{{ u.mission__reference }}</a> · {{ u.mission__title }}</div>
+    <span class="end status-row"><b class="mono">{{ u.m|minutes_hm }}</b>
+      <form method="post" action="{% url 'studio:time_invoice' u.mission__pk %}">{% csrf_token %}<button class="btn small">{% icon "euro" 14 %} Facturer</button></form></span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

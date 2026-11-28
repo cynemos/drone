@@ -7,6 +7,7 @@
     <a class="btn" href="{% url 'missions:mission_edit' m.pk %}">Modifier</a>
     <a class="btn" href="{% url 'missions:mission_print' m.pk %}" hx-boost="false" target="_blank">Dossier imprimable</a>
     <a class="btn ghost" href="{% url 'billing:quote_create' %}?mission={{ m.pk }}">Devis</a>
+    <button type="button" class="btn ghost" data-precache="{{ request.path }} {% url 'ops:flight_create' %}?mission={{ m.pk }}&client={{ m.client|urlencode }}&category={{ m.category }}&location={{ m.commune|default:m.address|urlencode }}&purpose=mission&next={{ request.path|urlencode }} {% url 'ops:occurrence_create' %}">Préparer hors ligne</button>
     <a class="btn primary" href="{% url 'ops:flight_create' %}?mission={{ m.pk }}&client={{ m.client|urlencode }}&category={{ m.category }}&location={{ m.commune|default:m.address|urlencode }}&purpose=mission&next={{ request.path|urlencode }}">+ Vol</a>
   </div>
 </div>
@@ -45,6 +46,12 @@
   </section>
 </div>
 
+<section class="card hud">
+  <h2>Météo du {{ m.start_date|date:"d/m/Y" }}</h2>
+  <div hx-get="{% url 'missions:mission_weather' m.pk %}" hx-trigger="load" hx-swap="innerHTML"><p class="muted small">Chargement de la prévision…</p></div>
+</section>
+
+<div data-offline>
 <section class="card">
   <h2>Démarches et autorisations <span class="small muted">{{ done }} / {{ total }} faites</span></h2>
   <div class="bar {% if done == total %}{% else %}warning{% endif %}"><i style="width: {% widthratio done total|default:1 100 %}%"></i></div>
@@ -69,6 +76,8 @@
   </section>
 </div>
 
+</div>
+
 {% if m.risk_ground or m.risk_air or m.mitigations %}
 <section class="card">
   <h2>Analyse de risques</h2>
@@ -77,6 +86,24 @@
     <dt>Atténuations</dt><dd>{{ m.mitigations|linebreaksbr|default:"—" }}</dd></dl>
 </section>
 {% endif %}
+
+<div class="grid2">
+<section class="card">
+  <h2>Devis et factures</h2>
+  <ul class="list-rows">
+    {% for q in quotes %}<li><div><a href="{{ q.get_absolute_url }}" class="mono">{{ q.number }}</a> · devis · {{ q.total|floatformat:2 }} €</div><span class="end">{% include "billing/_pill.html" with st=q.status label=q.get_status_display %}</span></li>{% endfor %}
+    {% for i in invoices %}<li><div><a href="{{ i.get_absolute_url }}" class="mono">{{ i.number|default:"brouillon" }}</a> · {{ i.label|lower }} · {{ i.due_total|floatformat:2 }} €</div><span class="end">{% include "billing/_pill.html" with st=i.status label=i.get_status_display %}</span></li>{% endfor %}
+    {% if not quotes and not invoices %}<li class="muted">Rien pour l'instant. <a href="{% url 'billing:quote_create' %}?mission={{ m.pk }}">Faire un devis</a></li>{% endif %}
+  </ul>
+</section>
+<section class="card">
+  <h2>Dépenses de la mission <a class="small" href="{% url 'billing:expense_create' %}?mission={{ m.pk }}&next={{ request.path|urlencode }}">+ dépense</a></h2>
+  <ul class="list-rows">{% for e in expenses %}<li><div>{{ e.label }}<br><small class="muted">{{ e.date|date:"d/m/Y" }} · {{ e.get_category_display }}</small></div><span class="end mono">{{ e.amount|floatformat:2 }} €</span></li>
+  {% empty %}<li class="muted">Aucune dépense rattachée.</li>{% endfor %}</ul>
+</section>
+</div>
+
+{% include "studio/_mission_panel.html" %}
 
 <section class="card">
   <h2>Vols de la mission</h2>

@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Importer des logs de vol{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "upload" 14 %} carnet de vol</div><h1>Importer des logs de vol</h1></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'ops:flight_list' %}">← Carnet de vol</a></div>
+</div>
+<div class="grid2">
+  <form method="post" enctype="multipart/form-data" class="card hud" hx-boost="false">{% csrf_token %}
+    <div class="section-title">Fichiers</div>
+    <input type="file" name="logs" multiple accept=".csv,.txt,.bbl,.bfl" class="dropzone-input" data-label="Dépose tes logs (CSV, .bbl) — 50 max">
+    <div class="fields" style="margin-top:1rem">{% for field in form %}{% include "core/_field.html" %}{% endfor %}</div>
+    <div class="form-actions"><div></div><button class="btn primary">{% icon "upload" 16 %} Importer</button></div>
+  </form>
+  <section class="card">
+    <div class="section-title">Formats reconnus</div>
+    <ul class="list-rows">
+      <li><div><b>DJI</b> (Mavic, Mini, Air, Avata, FPV) : export CSV depuis <a href="https://airdata.com" target="_blank" rel="noopener">AirData</a> ou <a href="https://www.phantomhelp.com/logviewer/" target="_blank" rel="noopener">DJI Flight Log Viewer</a>.<br><small class="muted">Les .txt DJI sont chiffrés par DJI : non lisibles directement.</small></div></li>
+      <li><div><b>Litchi</b> : export CSV.</div></li>
+      <li><div><b>EdgeTX / OpenTX</b> : logs CSV de la radio (carte SD, dossier LOGS) : durée, GPS, altitude.</div></li>
+      <li><div><b>Betaflight / INAV</b> : CSV exporté par Blackbox Explorer (durée, GPS) ou .bbl brut (date seule, durée à indiquer).</div></li>
+    </ul>
+    <p class="muted small">Date, durée, point de décollage, hauteur et éloignement max sont extraits. Un même fichier n'est jamais importé deux fois. Le log est joint au vol.</p>
+  </section>
+</div>
+{% if results %}
+<section class="card"><div class="section-title">Résultat</div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Fichier</th><th>Vol</th><th class="right">Durée</th><th class="right">Haut. max</th><th class="right">Éloign. max</th><th>Source</th></tr></thead>
+    <tbody>{% for x in results %}<tr>
+      <td class="mono">{{ x.name }}</td>
+      {% if x.error %}<td colspan="5" class="danger">{{ x.error }}</td>
+      {% elif x.dup %}<td colspan="5" class="muted">Déjà importé : <a href="{% url 'ops:flight_edit' x.flight.pk %}">{{ x.flight }}</a></td>
+      {% else %}<td><a href="{% url 'ops:flight_edit' x.flight.pk %}">{{ x.flight.date|date:"d/m/Y H:i" }}</a></td>
+        <td class="right mono">{{ x.flight.duration_min }} min</td><td class="right mono">{{ x.r.max_height_m|default:"—" }} m</td>
+        <td class="right mono">{{ x.r.max_distance_m|default:"—" }} m</td><td>{{ x.r.source }}</td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

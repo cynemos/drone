@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}{{ d.title }}{% endblock %}
+{% block content %}
+<div class="public-page">
+  <div class="brand" style="justify-content:center;margin-bottom:1rem">
+    <span class="brand-mark">{% icon "drone" 26 %}</span><span class="brand-text">CYNE<b>PROD</b><small>livraison</small></span>
+  </div>
+  <section class="card hud">
+    <div class="eyebrow">{{ d.mission.title }} · {{ d.get_kind_display }}</div>
+    <h1>{{ d.title }} <small class="muted">version {{ d.version }}</small></h1>
+    {% if d.specs %}<p class="muted">{{ d.specs }}</p>{% endif %}
+    {% if d.delivery_url %}<p><a class="btn primary" href="{{ d.delivery_url }}" target="_blank" rel="noopener noreferrer">{% icon "download" 16 %} Visionner / télécharger</a></p>
+    {% else %}<p class="muted">Le lien de téléchargement n'est pas encore disponible.</p>{% endif %}
+  </section>
+  {% if d.status == 'approved' %}
+    <div class="flash success">Livraison validée{% if d.approved_by %} par {{ d.approved_by }}{% endif %} le {{ d.approved_at|date:"d/m/Y" }}. Merci !</div>
+  {% else %}
+  <form method="post" class="card" hx-boost="false">{% csrf_token %}
+    <div class="section-title">Votre retour</div>
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    {% if d.status == 'changes' %}<div class="flash info">Vos retours sur la version {{ d.version }} ont bien été reçus.</div>{% endif %}
+    <div class="fields">
+      <div class="field"><label for="name">Votre nom *</label><input id="name" name="name" maxlength="150"></div>
+      <div class="field"><label for="comment">Retours / modifications souhaitées</label><textarea id="comment" name="comment" rows="5" placeholder="ex. 0:42 couper le plan, musique plus douce…"></textarea></div>
+    </div>
+    <div class="form-actions"><button class="btn ghost" name="action" value="changes">Demander des modifications</button>
+      <button class="btn primary" name="action" value="approve">{% icon "check" 16 %} Valider la livraison</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

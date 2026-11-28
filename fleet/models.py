@@ -35,6 +35,8 @@ class Aircraft(models.Model):
     class_mark = models.CharField("classe", max_length=10, choices=ClassMark.choices, blank=True)
     aircraft_type = models.CharField("type d'aéronef", max_length=50, blank=True, help_text="ex. Multirotors (AlphaTango)")
     mtow_g = models.PositiveIntegerField("masse max au décollage (g)", null=True, blank=True)
+    max_wind_kmh = models.PositiveIntegerField("vent max supporté (km/h)", null=True, blank=True,
+                                               help_text="Pour l'avis météo des missions. ex. 38 km/h (DJI niveau 5).")
     mass_range = models.CharField("plage de masse", max_length=50, blank=True, help_text="ex. 0 < M < 800 g (AlphaTango)")
     registration_number = models.CharField(
         "n° d'enregistrement AlphaTango", max_length=100, blank=True,

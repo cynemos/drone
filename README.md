@@ -114,16 +114,71 @@ Menu **Business** (CYNEPROD est une micro-entreprise BNC en franchise en base de
 
 L'émission est bloquée si le SIRET manque dans le profil exploitant ou si une cessation d'activité y est enregistrée.
 
+### Business complet (V5)
+
+- **Catalogue de prestations** : prix unitaires par catégorie (prise de vues, post-production, déplacement,
+  démarches) ; une prestation s'ajoute en un clic dans un devis ou une facture.
+- **Envoi par e-mail** des devis, factures (PDF Factur-X joint) et relances, depuis la fiche, avec un message
+  pré-rempli modifiable. Chaque envoi est tracé (date, destinataire, succès ou erreur). Nécessite les réglages
+  `EMAIL_*` dans `.env`.
+- **Relances automatiques des impayés** (option) : chaque matin, e-mail au client aux paliers choisis
+  (J+7, J+21, J+45 par défaut), ton de plus en plus ferme ; jamais deux fois le même palier.
+  Devis sans réponse au bout de N jours : alerte « à relancer ».
+- **Accord en ligne** : chaque devis a un lien privé (`/p/devis/…`) où le client consulte, télécharge et accepte
+  (« bon pour accord », nom du signataire, date, heure et IP enregistrées) ou décline. Le devis passe « accepté ».
+- **Acomptes** : facture d'acompte (type 386 en Factur-X) depuis le devis ; la facture de solde déduit
+  automatiquement les acomptes (montant prépayé dans le Factur-X).
+- **Clauses de contrat** imprimées sur les devis : cession de droits d'auteur, droit à l'image, autorisation du
+  propriétaire, météo et report, annulation. Modèles fournis, à adapter (et à faire valider au besoin).
+- **Prospects / CRM** : statut prospect / client / inactif, origine, fiche client avec CA, impayés, devis,
+  factures, missions, e-mails et historique d'échanges (appel, rendez-vous, repérage…) avec prochaine action
+  datée (alerte le jour venu).
+- **Dépenses et rentabilité** : dépenses par catégorie avec justificatif, amortissement du matériel sur plusieurs
+  années, rattachement à un aéronef ou une mission. Page Rentabilité : résultat économique et de trésorerie,
+  **coût d'une heure de vol**, marge par mission (et par heure de post-production), CA par client.
+- **Échéancier fiscal** : déclarations URSSAF, CFE (15 décembre, exonération l'année de création),
+  déclaration des revenus (2042-C-PRO, CA de l'année précédente), échéances des documents ; alertes 10 à 15 jours avant.
+- **TVA** : si la franchise est dépassée, cocher « assujetti » et renseigner le n° de TVA : les nouveaux devis et
+  factures ont un taux par ligne, totaux HT / TVA / TTC, Factur-X catégorie S. Les pièces existantes gardent leur
+  régime. Le CA micro reste calculé hors taxe.
+
+### Vol et réglementation (V5)
+
+- **Import des logs de vol** (menu *Importer des logs*) : CSV AirData, DJI Flight Log Viewer (Phantomhelp),
+  Litchi, logs EdgeTX / OpenTX de la radio, blackbox Betaflight / INAV (CSV, ou .bbl brut pour la date). Date,
+  durée, point de décollage, hauteur et éloignement max sont extraits, le fichier est joint au vol, un même log
+  n'est jamais importé deux fois. Les .txt DJI chiffrés doivent d'abord être convertis en CSV.
+- **Récence pilote** : vols et heures des 90 derniers jours par catégorie (A1/A3, A2, STS) et par type
+  d'aéronef ; alerte si un titre est détenu sans vol récent dans sa catégorie (bonne pratique, pas une obligation
+  en Ouverte).
+- **Événements de sécurité** : compte rendu (type, gravité, causes, actions, photos), immobilisation de l'aéronef,
+  calcul de l'obligation de déclaration sous 72 h (blessure grave, aéronef habité, événement grave en catégorie
+  spécifique) avec alerte tant que ce n'est pas déclaré. Un vol saisi avec « incident » propose le compte rendu.
+- **Météo de mission** (Open-Meteo, sans clé) : prévision heure par heure le jour de la mission (vent, rafales,
+  pluie, visibilité, nuages, lever et coucher du soleil), comparée au vent max réglé sur chaque aéronef.
+  Disponible 16 jours avant. Les NOTAM restent à consulter sur SOFIA Briefing.
+- **Mode hors ligne** : l'appli s'installe sur le téléphone (PWA). Bouton « Préparer hors ligne » sur la mission :
+  la mission et le formulaire de vol restent consultables sans réseau ; la checklist pré-vol, les démarches et la
+  saisie d'un vol faites hors ligne sont gardées sur l'appareil et envoyées au retour du réseau.
+
+### Production vidéo (V5)
+
+- **Livrables par mission** : rushes, film monté, teaser, photos, orthophoto ; version, format, échéance, lien de
+  livraison, statut (à faire, en cours, envoyé, retours, validé) ; tableau de production (kanban) et alertes de
+  retard.
+- **Validation client** : lien privé (`/p/livraison/…`) pour visionner, télécharger, **valider** ou **demander
+  des modifications** (retours horodatés, ajoutés au suivi client). Nouvelle version en un clic.
+- **Temps de post-production** : saisie manuelle ou **chrono** par tâche (dérushage, montage, étalonnage, son…),
+  facturable ou non ; « Facturer le temps » crée une facture brouillon (une ligne par tâche, au taux horaire des
+  paramètres) et marque le temps comme facturé.
+
 ### Profil exploitant
 
 Nom commercial, raison sociale, télépilote, SIRET, n° d'exploitant UAS, coordonnées. Ces informations sont reprises dans les dossiers de mission (et plus tard sur les factures).
 
 ## Feuille de route
 
-- Envoi des factures par e-mail et dépôt automatique sur une plateforme agréée (API de la PA choisie).
-- Factures avec TVA si la franchise est dépassée.
-- Import des logs de vol DJI et blackbox (calcul automatique des durées).
-- Mode hors ligne (PWA) pour la checklist terrain.
+- Dépôt automatique des factures sur la plateforme agréée choisie (API de la plateforme).
 - Double authentification (2FA).
 
 ## Développement local (Windows / Linux)

@@ -40,7 +40,7 @@ class BillingFlowTests(TestCase):
         today = timezone.localdate()
         # quote through the editor (header + line formset)
         data = {"client": self.cust.pk, "subject": "Vidéo aérienne du domaine", "date": today.isoformat(),
-                "status": "draft", **lines_post([("Captation drone 4K", "1", "half", "450"), ("Montage", "3", "hour", "60")])}
+                "status": "draft", "deposit_pct": "0", **lines_post([("Captation drone 4K", "1", "half", "450"), ("Montage", "3", "hour", "60")])}
         r = self.client.post(reverse("billing:quote_create"), data)
         q = Quote.objects.get()
         self.assertRedirects(r, q.get_absolute_url())

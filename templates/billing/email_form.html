@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Envoyer {{ object.number }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "send" 14 %} {{ kind.label|lower }}</div><h1>{{ object.number }} <small class="muted">{{ object.client }}</small></h1></div>
+  <div class="actions"><a class="btn ghost" href="{{ object.get_absolute_url }}">← Retour</a></div>
+</div>
+{% if not configured %}<div class="flash warning">Envoi d'e-mails non configuré sur le serveur : renseigne <code>EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend</code>, <code>EMAIL_HOST</code>, <code>EMAIL_HOST_USER</code>, <code>EMAIL_HOST_PASSWORD</code> et <code>DEFAULT_FROM_EMAIL</code> dans <code>.env</code>, puis redémarre.</div>{% endif %}
+<form method="post">{% csrf_token %}
+  <section class="card hud"><div class="fields">{% for field in form %}{% include "core/_field.html" %}{% endfor %}</div>
+    <p class="muted small">{% icon "file" 14 %} Le PDF{% if object.pdf %} Factur-X{% endif %} est joint automatiquement. Réponse du client : vers l'e-mail du profil exploitant.</p></section>
+  <div class="form-actions"><div></div><button class="btn primary" type="submit">{% icon "send" 16 %} Envoyer</button></div>
+</form>
+{% endblock %}

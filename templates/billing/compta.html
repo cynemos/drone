@@ -40,6 +40,15 @@
   </section>
 </div>
 
+<section class="card hud">
+  <div class="section-title">Échéancier {{ s.year }} — URSSAF, impôts, documents</div>
+  <ul class="timeline">{% for e in s.calendar %}
+    <li class="{% if e.date < today %}past{% endif %}">
+      <div><b class="mono">{{ e.date|date:"d/m/Y" }}</b> · <span class="pill {% if e.kind == 'URSSAF' %}warn{% elif e.kind == 'Impôts' %}danger{% else %}m-draft{% endif %}">{{ e.kind }}</span> {{ e.label }}<br><small class="muted">{{ e.detail }}</small></div></li>
+  {% endfor %}</ul>
+  <p class="muted small">CFE, date de déclaration des revenus et exonérations : réglables dans les paramètres.</p>
+</section>
+
 <section class="card">
   <div class="section-title">Déclarations URSSAF ({{ s.settings.get_frequency_display|lower }}) — CA à déclarer = encaissements de la période</div>
   <div class="tablewrap"><table>

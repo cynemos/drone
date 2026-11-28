@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}{% if object.pk %}{{ object }}{% else %}Nouveau livrable{% endif %}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "film" 14 %} livrable · {{ mission.reference }} {{ mission.title }}</div>
+    <h1>{% if object.pk %}{{ object }}{% else %}Nouveau livrable{% endif %}</h1></div>
+  <div class="actions">
+    {% if object.pk %}<a class="btn" href="{% url 'studio:deliverable_send' object.pk %}">{% icon "send" 16 %} Envoyer au client</a>{% endif %}
+    <a class="btn ghost" href="{% url 'missions:mission_detail' mission.pk %}#production">← Mission</a></div>
+</div>
+<form method="post">{% csrf_token %}
+  <section class="card hud"><div class="fields">{% for field in form %}{% include "core/_field.html" %}{% endfor %}</div></section>
+  {% if object.pk %}
+  <section class="card"><div class="section-title">Côté client</div>
+    <p class="small">Lien de visionnage et de validation : <input class="mono" readonly style="width:100%" value="{{ request.scheme }}://{{ request.get_host }}{{ object.get_public_url }}" onclick="this.select()"></p>
+    {% if object.approved_by %}<p class="ok-msg">Validé par {{ object.approved_by }} le {{ object.approved_at|date:"d/m/Y H:i" }}.</p>{% endif %}
+  </section>{% endif %}
+  <div class="form-actions">
+    <div>{% if object.pk %}<button class="btn danger" formaction="{% url 'studio:deliverable_delete' object.pk %}" onclick="return confirm('Supprimer ce livrable ?')">{% icon "trash" 16 %} Supprimer</button>{% endif %}</div>
+    <button class="btn primary" type="submit">{% icon "check" 16 %} Enregistrer</button></div>
+</form>
+{% endblock %}

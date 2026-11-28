@@ -1,8 +1,19 @@
 <div class="tablewrap datatable"><table>
-  <thead><tr><th>Désignation</th><th class="right">Qté</th><th>Unité</th><th class="right">P.U.</th><th class="right">Montant</th></tr></thead>
+  <thead><tr><th>Désignation</th><th class="right">Qté</th><th>Unité</th><th class="right">P.U. HT</th>{% if piece.vat_applies %}<th class="right">TVA</th>{% endif %}<th class="right">Montant HT</th></tr></thead>
   <tbody>{% for ln in piece.lines.all %}<tr><td>{{ ln.description }}</td><td class="right mono">{{ ln.quantity|floatformat:"-2" }}</td>
-    <td>{{ ln.get_unit_display }}</td><td class="right mono">{{ ln.unit_price|floatformat:2 }} €</td><td class="right mono">{{ ln.total|floatformat:2 }} €</td></tr>
-  {% empty %}<tr><td colspan="5" class="muted">Aucune ligne.</td></tr>{% endfor %}</tbody>
-  <tfoot><tr><td colspan="4" class="right">Total HT · <span class="muted small">TVA non applicable, art. 293 B du CGI</span></td>
-    <td class="right"><b class="big mono">{{ piece.total|floatformat:2 }} €</b></td></tr></tfoot>
+    <td>{{ ln.get_unit_display }}</td><td class="right mono">{{ ln.unit_price|floatformat:2 }} €</td>
+    {% if piece.vat_applies %}<td class="right mono">{{ ln.vat_rate|floatformat:"-2" }} %</td>{% endif %}
+    <td class="right mono">{{ ln.total|floatformat:2 }} €</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">Aucune ligne.</td></tr>{% endfor %}</tbody>
+  <tfoot>
+    {% if piece.vat_applies %}
+    <tr><td colspan="5" class="right">Total HT</td><td class="right mono">{{ piece.total_ht|floatformat:2 }} €</td></tr>
+    {% for rate, basis, amount in piece.vat_breakdown %}<tr><td colspan="5" class="right muted">TVA {{ rate|floatformat:"-2" }} % sur {{ basis|floatformat:2 }} €</td><td class="right mono">{{ amount|floatformat:2 }} €</td></tr>{% endfor %}
+    <tr><td colspan="5" class="right">Total TTC</td><td class="right"><b class="big mono">{{ piece.total|floatformat:2 }} €</b></td></tr>
+    {% else %}
+    <tr><td colspan="4" class="right">Total HT · <span class="muted small">TVA non applicable, art. 293 B du CGI</span></td>
+      <td class="right"><b class="big mono">{{ piece.total|floatformat:2 }} €</b></td></tr>
+    {% endif %}
+    {% if prepaid %}<tr><td colspan="{% if piece.vat_applies %}5{% else %}4{% endif %}" class="right">Acomptes déjà facturés</td><td class="right mono">− {{ prepaid|floatformat:2 }} €</td></tr>{% endif %}
+  </tfoot>
 </table></div>

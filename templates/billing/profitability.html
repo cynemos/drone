@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load cyne %}
+{% block title %}Rentabilité {{ year }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="eyebrow">{% icon "chart" 14 %} business</div><h1>Rentabilité {{ year }}</h1></div>
+  <div class="actions">
+    <form method="get"><select name="annee" onchange="this.form.requestSubmit()">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></form>
+    <a class="btn ghost" href="{% url 'billing:expense_list' %}">{% icon "euro" 16 %} Dépenses</a>
+    <a class="btn primary" href="{% url 'billing:expense_create' %}">{% icon "plus" 16 %} Dépense</a>
+  </div>
+</div>
+<div class="kpis">
+  <div class="kpi accent"><div class="label">CA encaissé HT</div><div class="value">{{ r.s.ca|floatformat:0 }} <small>€</small></div><div class="foot">cotisations estimées {{ r.s.contributions|floatformat:0 }} €</div></div>
+  <div class="kpi"><div class="label">Charges de l'année</div><div class="value">{{ r.charges|floatformat:0 }} <small>€</small></div><div class="foot">dont amortissements · sorties de caisse {{ r.cash_out|floatformat:0 }} €</div></div>
+  <div class="kpi {% if r.result < 0 %}danger{% endif %}"><div class="label">Résultat économique</div><div class="value">{{ r.result|floatformat:0 }} <small>€</small></div><div class="foot">trésorerie {{ r.cash_result|floatformat:0 }} €</div></div>
+  <div class="kpi"><div class="label">Coût d'une heure de vol</div><div class="value">{% if r.hour_cost %}{{ r.hour_cost|floatformat:0 }} <small>€/h</small>{% else %}—{% endif %}</div><div class="foot">{{ r.hours }} h volées · matériel, pièces, assurance</div></div>
+</div>
+<div class="grid2">
+  <section class="card"><div class="section-title">Charges par catégorie</div>
+    <ul class="list-rows">{% for label, amount in r.by_cat %}<li><div>{{ label }}</div><span class="end mono">{{ amount|floatformat:2 }} €</span></li>{% empty %}<li class="muted">Aucune dépense saisie. Le régime micro ne déduit pas les frais : ce suivi sert à connaître ta vraie marge.</li>{% endfor %}</ul></section>
+  <section class="card"><div class="section-title">CA HT par client</div>
+    <ul class="list-rows">{% for c, amount in r.clients %}<li><div><a href="{{ c.get_absolute_url }}">{{ c }}</a></div><span class="end mono">{{ amount|floatformat:2 }} €</span></li>{% empty %}<li class="muted">Aucune facture émise.</li>{% endfor %}</ul></section>
+</div>
+<section class="card"><div class="section-title">Marge par mission</div>
+  {% if r.missions %}<div class="tablewrap"><table>
+    <thead><tr><th>Mission</th><th class="right">CA HT</th><th class="right">Dépenses</th><th class="right">Marge</th><th class="right">Temps post-prod</th><th class="right">Marge / h post-prod</th></tr></thead>
+    <tbody>{% for m in r.missions %}<tr><td><a href="{% url 'missions:mission_detail' m.mission.pk %}">{{ m.mission.reference }}</a> · {{ m.mission.title }}</td>
+      <td class="right mono">{{ m.ca|floatformat:2 }} €</td><td class="right mono">{{ m.costs|floatformat:2 }} €</td><td class="right mono">{{ m.margin|floatformat:2 }} €</td>
+      <td class="right mono">{{ m.hours }} h</td><td class="right mono">{% if m.per_hour %}{{ m.per_hour|floatformat:0 }} €/h{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<p class="muted">Rattache factures et dépenses à des missions pour voir la marge de chacune.</p>{% endif %}
+</section>
+{% endblock %}

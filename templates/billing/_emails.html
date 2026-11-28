@@ -1,0 +1,8 @@
+{% load cyne %}{% if emails %}
+<section class="card"><div class="section-title">E-mails</div>
+  <ul class="list-rows">{% for e in emails %}
+    <li><span class="led {% if e.ok %}active{% else %}grounded{% endif %}"></span>
+      <div><b>{{ e.get_kind_display }}</b>{% if e.step %} · J+{{ e.step }}{% endif %} → {{ e.to }}<br>
+        <small class="muted">{{ e.sent_at|date:"d/m/Y H:i" }} · {{ e.subject }}{% if not e.ok %} · échec : {{ e.error }}{% endif %}</small></div></li>
+  {% endfor %}</ul>
+</section>{% endif %}

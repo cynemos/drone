@@ -8,6 +8,8 @@ from django.views.decorators.http import require_POST
 from compliance.models import Certificate, OperatorProfile
 from core.crud import Crud, formfield_callback
 
+from studio.models import TimeEntry
+
 from . import rules
 from .models import Mission, MissionTask, PreflightItem
 
@@ -57,6 +59,8 @@ def mission_detail(request, pk):
         "m": m, "tasks": m.tasks.all(), "preflight": m.preflight.all(), "checks": rules.auto_checks(m),
         "flights": m.flights.select_related("aircraft"), "done": done, "total": total,
         "task_statuses": MissionTask.Status.choices,
+        "quotes": m.quotes.prefetch_related("lines"), "invoices": m.invoices.prefetch_related("lines"),
+        "expenses": m.expenses.all(), "time_tasks": TimeEntry.Task.choices,
     })
 
 
@@ -106,8 +110,16 @@ def mission_print(request, pk):
     })
 
 
+def mission_weather(request, pk):
+    from . import weather
+
+    m = get_object_or_404(Mission, pk=pk)
+    return render(request, "missions/_weather.html", {"wx": weather.forecast(m)})
+
+
 urlpatterns = [
     path("mission/<int:pk>/", mission_detail, name="mission_detail"),
+    path("mission/<int:pk>/meteo/", mission_weather, name="mission_weather"),
     path("mission/<int:pk>/dossier/", mission_print, name="mission_print"),
     path("mission/<int:pk>/tache/", task_add, name="task_add"),
     path("mission/<int:pk>/prevol/raz/", preflight_reset, name="preflight_reset"),

@@ -13,6 +13,10 @@ class Command(BaseCommand):
     help = "Envoie les alertes CYNEPROD (ntfy / e-mail)"
 
     def handle(self, *args, **opts):
+        from billing.mailer import run_reminders
+
+        for line in run_reminders():
+            self.stdout.write(line)
         alerts = collect_alerts()
         if not alerts:
             self.stdout.write("Aucune alerte.")

@@ -26,12 +26,12 @@ class FirmwareForm(forms.ModelForm):
 
 aircraft_crud = Crud(
     Aircraft, "aircraft",
-    fields=["name", "kind", "manufacturer", "model", "serial_number", "class_mark", "mtow_g", "registration_number",
+    fields=["name", "kind", "manufacturer", "model", "serial_number", "class_mark", "mtow_g", "max_wind_kmh", "registration_number",
             "remote_id", "electronic_signal", "alphatango_registered_on", "alphatango_expires_on", "alphatango_status",
             "status", "purchase_date", "purchase_price",
             "initial_flight_minutes", "initial_flights", "aircraft_type", "mass_range", "notes"],
     fieldsets=[("Identification", ["name", "kind", "status", "manufacturer", "model", "serial_number"]),
-               ("Réglementation", ["class_mark", "aircraft_type", "mtow_g", "mass_range", "registration_number",
+               ("Réglementation", ["class_mark", "aircraft_type", "mtow_g", "max_wind_kmh", "mass_range", "registration_number",
                                   "alphatango_registered_on", "alphatango_expires_on", "alphatango_status",
                                   "remote_id", "electronic_signal"]),
                ("Achat & compteurs", ["purchase_date", "purchase_price", "initial_flight_minutes", "initial_flights"]),

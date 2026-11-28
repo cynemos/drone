@@ -3,6 +3,7 @@
   <td class="w-num">{{ f.quantity }}</td>
   <td class="w-unit">{{ f.unit }}</td>
   <td class="w-num">{{ f.unit_price }}</td>
+  <td class="w-vat col-vat">{{ f.vat_rate }}</td>
   <td class="right mono line-total">—</td>
   <td class="right">{% if f.DELETE %}<label class="del-line" title="Supprimer la ligne">{{ f.DELETE }}{% icon "trash" 15 %}</label>{% endif %}</td>
 </tr>
