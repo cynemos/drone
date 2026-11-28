@@ -34,7 +34,7 @@ La DGAC ne propose pas d'API pour AlphaTango. La liaison se fait par l'**export 
 - Colonnes reconnues automatiquement : n° d'enregistrement, constructeur, modèle, n° de série, classe, masse (g ou kg), date d'enregistrement, date de fin de validité, statut, signalement électronique.
 - **Toutes** les colonnes du fichier sont conservées telles quelles et affichées dans la fiche de l'aéronef (« Données AlphaTango »).
 - L'appli ne se connecte jamais à ton compte AlphaTango et ne stocke aucun mot de passe.
-- L'extrait d'enregistrement PDF peut être archivé dans *Documents* (catégorie « Enregistrement aéronef AlphaTango ») et lié à l'aéronef.
+- **PDF AlphaTango dans *Documents*** : quand on joint l'extrait d'enregistrement (aéronef ou exploitant), l'appli lit le PDF et remplit les champs vides : catégorie, titre (constructeur + modèle), référence (n° UAS-FR ou FRA…), date d'enregistrement et date de fin de validité. L'aéronef correspondant (n° UAS-FR, sinon n° de série) est lié au document et complété (modèle, constructeur, n° de série, classe, masse, dates) ; il est créé s'il n'existe pas encore. Les champs déjà saisis ne sont jamais écrasés. Seuls les PDF contenant du texte sont lus (pas les scans).
 
 ### Missions et autorisations (V2)
 

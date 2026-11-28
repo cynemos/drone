@@ -38,6 +38,7 @@ class Crud:
     form_class: type = None
     detail_url: str = None          # url name for row link; default: edit
     queryset_hook: object = None    # callable(qs) -> qs
+    after_save: object = None       # callable(obj, form) -> list of info messages
 
     def get_form_class(self):
         return self.form_class or modelform_factory(self.model, fields=self.fields, formfield_callback=formfield_callback)
@@ -98,7 +99,11 @@ class Crud:
 
             def form_valid(self, form):
                 messages.success(self.request, f"{verbose.capitalize()} enregistré(e).")
-                return super().form_valid(form)
+                resp = super().form_valid(form)
+                if cfg.after_save:
+                    for msg in cfg.after_save(self.object, form):
+                        messages.info(self.request, msg)
+                return resp
 
             def get_success_url(self):
                 nxt = self.request.GET.get("next")

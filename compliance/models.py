@@ -100,12 +100,14 @@ class Document(ExpiringMixin):
         MANUAL = "manual", "Notice constructeur"
         OTHER = "other", "Autre"
 
-    title = models.CharField("titre", max_length=200)
+    title = models.CharField("titre", max_length=200, blank=True, help_text="Vide = rempli depuis le PDF ou le nom du fichier")
     category = models.CharField("catégorie", max_length=20, choices=Category.choices)
     reference = models.CharField("référence / n° de police", max_length=150, blank=True)
     aircraft = models.ManyToManyField(Aircraft, related_name="documents", blank=True, verbose_name="aéronefs concernés")
     issued_on = models.DateField("date", null=True, blank=True)
-    file = models.FileField("fichier", upload_to="documents/%Y/", blank=True)
+    file = models.FileField("fichier", upload_to="documents/%Y/", blank=True,
+                            help_text="PDF AlphaTango : modèle, n° UAS-FR et dates sont lus automatiquement")
+    extracted = models.JSONField("données lues dans le PDF", default=dict, blank=True, editable=False)
     notes = models.TextField(blank=True)
 
     class Meta:
