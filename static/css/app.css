@@ -112,3 +112,31 @@ dd { margin: 0; }
   dl { grid-template-columns: 1fr; }
   main { padding: .7rem; }
 }
+
+/* V2 missions */
+.missionmap { height: 360px; border-radius: 8px; border: 1px solid var(--line); margin-bottom: .5rem; z-index: 0; }
+.links { display: flex; flex-wrap: wrap; gap: .8rem; margin: .8rem 0 0; font-size: .9rem; }
+.pill.m-ready, .pill.m-done { background: #dcfce7; color: #166534; }
+.pill.m-preparing { background: #fef3c7; color: #92400e; }
+.pill.m-cancelled { background: #e2e8f0; color: #475569; }
+table.tasks td { padding: .5rem; }
+.task.obtained b { color: var(--ok); } .task.na { opacity: .5; } .task.requested b { color: var(--warn); }
+.taskform { display: flex; gap: .4rem; flex-wrap: wrap; } .taskform select, .taskform input { width: auto; font-size: .85rem; padding: .3rem .4rem; }
+.taskform input[type=text] { min-width: 140px; } .taskform input[type=file] { max-width: 210px; }
+.checks { list-style: none; padding: 0; margin: 0; }
+.checks li { padding: .35rem 0 .35rem 1.6rem; position: relative; border-bottom: 1px solid var(--line); }
+.checks li::before { position: absolute; left: .2rem; font-weight: 700; }
+.checks li.ok::before { content: "✓"; color: var(--ok); } .checks li.ko::before { content: "✗"; color: var(--danger); }
+.checks li.unknown::before { content: "?"; color: var(--warn); }
+.preflight { list-style: none; padding: 0; margin: 0; }
+.preflight li { display: flex; gap: .6rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+.preflight li.checked span { text-decoration: line-through; color: var(--muted); }
+.pfbox { width: 2rem; height: 2rem; flex: none; border-radius: 6px; border: 2px solid var(--accent); background: var(--card); color: var(--ok); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+.preflight li.checked .pfbox { background: #dcfce7; border-color: var(--ok); }
+details summary { cursor: pointer; }
+@media (max-width: 900px) {
+  .topbar { gap: .5rem; padding: .5rem .8rem; }
+  .topbar nav { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .topbar nav a { white-space: nowrap; }
+  .topbar .right { margin-left: auto; }
+}

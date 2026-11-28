@@ -8,6 +8,13 @@
 <form method="post" enctype="multipart/form-data" class="card form">
   {% csrf_token %}
   {{ form.non_field_errors }}
+  {% if form.latitude and form.radius_m %}
+  <div class="field">
+    <label>Zone d'évolution <small>clic sur la carte pour placer le point ; couche « Restrictions drones » DGAC/IGN</small></label>
+    <div class="missionmap" data-editable="1"></div>
+    <button type="button" class="btn small" id="geocode-btn">Localiser l'adresse</button>
+  </div>
+  {% endif %}
   {% for field in form %}
     <div class="field {% if field.errors %}has-error{% endif %} {% if field.field.widget.input_type == 'checkbox' %}check{% endif %}">
       <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if field.field.required %} *{% endif %}</label>

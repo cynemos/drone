@@ -5,6 +5,7 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from fleet.models import Aircraft, Battery
+from missions.models import Mission
 from ops.models import Flight
 
 from .alerts import collect_alerts
@@ -26,6 +27,8 @@ def dashboard(request):
         "recent_flights": Flight.objects.select_related("aircraft")[:8],
         "last_30": Flight.objects.filter(date__gte=timezone.now() - timedelta(days=30)).aggregate(s=Sum("duration_min"))["s"] or 0,
         "year": today.year,
+        "missions": Mission.objects.filter(start_date__gte=today).exclude(status__in=["done", "cancelled"])
+                    .order_by("start_date")[:6],
     }
     return render(request, "core/dashboard.html", ctx)
 

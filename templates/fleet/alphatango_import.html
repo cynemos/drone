@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Import AlphaTango{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Liaison AlphaTango</h1>
+  <a class="btn" href="https://alphatango.aviation-civile.gouv.fr/" target="_blank" rel="noopener">Ouvrir AlphaTango ↗</a>
+</div>
+
+{% if not result %}
+<div class="grid2">
+  <section class="card">
+    <h2>1. Exporter depuis AlphaTango</h2>
+    <ol class="compact">
+      <li>Connecte-toi sur le portail AlphaTango (DGAC).</li>
+      <li>Va dans <b>Mes aéronefs</b>.</li>
+      <li>Clique sur le bouton d'<b>export CSV</b> de la liste.</li>
+      <li>Télécharge aussi l'<b>extrait d'enregistrement</b> PDF de chaque aéronef si tu veux l'archiver (menu Documents).</li>
+    </ol>
+    <p class="muted">La DGAC ne propose pas d'API : l'appli ne se connecte jamais à ton compte et ne stocke pas ton mot de passe.</p>
+  </section>
+  <section class="card">
+    <h2>2. Importer le fichier</h2>
+    <form method="post" enctype="multipart/form-data" hx-boost="false">
+      {% csrf_token %}
+      <div class="field"><label>Fichier CSV AlphaTango</label><input type="file" name="csv" accept=".csv,text/csv" required></div>
+      <button class="btn primary" type="submit">Analyser (aucune modification)</button>
+    </form>
+  </section>
+</div>
+{% else %}
+<section class="card">
+  <h2>Colonnes reconnues</h2>
+  <table><tbody>
+    {% for field, header in result.mapping.items %}<tr><td>{{ field }}</td><td>« {{ header }} »</td></tr>{% empty %}
+    <tr><td class="muted">Aucune colonne reconnue automatiquement : seules les valeurs UAS-FR-… seront utilisées.</td></tr>{% endfor %}
+  </tbody></table>
+  <p class="muted">Toutes les colonnes ({{ result.headers|length }}) sont conservées telles quelles dans la fiche de l'aéronef.</p>
+</section>
+<section class="card">
+  <h2>Aperçu : {{ result.items|length }} aéronef{{ result.items|length|pluralize }}</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Action</th><th>N° UAS-FR</th><th>Constructeur / modèle</th><th>N° série</th><th>Classe</th><th>Masse</th><th>Valable jusqu'au</th><th>Changements</th></tr></thead>
+    <tbody>
+    {% for it in result.items %}
+    <tr>
+      <td>{% if it.aircraft %}<span class="pill check">mise à jour</span> <a href="{{ it.aircraft.get_absolute_url }}">{{ it.aircraft }}</a>{% else %}<span class="pill active">création</span>{% endif %}</td>
+      <td>{{ it.vals.registration_number|default:"—" }}</td>
+      <td>{{ it.vals.manufacturer|default:"" }} {{ it.vals.model|default:"" }}</td>
+      <td>{{ it.vals.serial_number|default:"—" }}</td>
+      <td>{{ it.vals.class_mark|default:"—" }}</td>
+      <td>{% if it.vals.mtow_g %}{{ it.vals.mtow_g }} g{% else %}—{% endif %}</td>
+      <td>{{ it.vals.alphatango_expires_on|date:"d/m/Y"|default:"—" }}</td>
+      <td class="small">{% for k, ch in it.changes.items %}{{ k }} : {{ ch.0|default:"∅" }} → <b>{{ ch.1 }}</b><br>{% empty %}{% if it.aircraft %}aucun{% endif %}{% endfor %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <form method="post" class="actions" hx-boost="false">
+    {% csrf_token %}
+    <input type="hidden" name="confirm" value="1">
+    <label class="field check"><input type="checkbox" name="create_missing" checked> créer les aéronefs absents de CYNEPROD</label>
+    <div><a class="btn" href="{% url 'fleet:alphatango_import' %}">Annuler</a> <button class="btn primary" type="submit">Appliquer l'import</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

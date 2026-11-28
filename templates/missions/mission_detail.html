@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ m.reference }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ m.reference }} · {{ m.title }} <span class="pill m-{{ m.status }}">{{ m.get_status_display }}</span></h1>
+  <div>
+    <a class="btn" href="{% url 'missions:mission_edit' m.pk %}">Modifier</a>
+    <a class="btn" href="{% url 'missions:mission_print' m.pk %}" hx-boost="false" target="_blank">Dossier imprimable</a>
+    <a class="btn primary" href="{% url 'ops:flight_create' %}?mission={{ m.pk }}&client={{ m.client|urlencode }}&category={{ m.category }}&location={{ m.commune|default:m.address|urlencode }}&purpose=mission&next={{ request.path|urlencode }}">+ Vol</a>
+  </div>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Mission</h2>
+    <dl>
+      <dt>Client</dt><dd>{{ m.client|default:"—" }}</dd>
+      <dt>Date</dt><dd>{{ m.start_date|date:"l d/m/Y" }}{% if m.end_date and m.end_date != m.start_date %} → {{ m.end_date|date:"d/m/Y" }}{% endif %} {{ m.time_window }}
+        {% if m.days_until >= 0 and m.status != 'done' %}<small class="muted">(J-{{ m.days_until }})</small>{% endif %}</dd>
+      <dt>Lieu</dt><dd>{{ m.address|default:"" }} {{ m.commune }}</dd>
+      <dt>Catégorie</dt><dd>{{ m.get_category_display }} · {{ m.max_height_m }} m max · rayon {{ m.radius_m }} m</dd>
+      <dt>Aéronefs</dt><dd>{% for a in m.aircraft.all %}<a href="{{ a.get_absolute_url }}">{{ a }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+      <dt>Situation</dt><dd>
+        {% if m.populated_area %}<span class="pill">zone peuplée</span>{% endif %}
+        {% if m.near_aerodrome %}<span class="pill">aérodrome / CTR</span>{% endif %}
+        {% if m.restricted_zone %}<span class="pill">zone réglementée</span>{% endif %}
+        {% if m.private_property %}<span class="pill">site privé</span>{% endif %}
+        {% if m.night %}<span class="pill">nuit</span>{% endif %}
+        {% if m.over_people %}<span class="pill grounded">survol de personnes</span>{% endif %}</dd>
+    </dl>
+    {% if m.latitude %}
+    <p class="links">
+      <a href="https://www.geoportail.gouv.fr/carte?c={{ m.longitude|stringformat:'f' }},{{ m.latitude|stringformat:'f' }}&z=15&l0=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2::GEOPORTAIL:OGC:WMTS(1)&l1=TRANSPORTS.DRONES.RESTRICTIONS::GEOPORTAIL:OGC:WMTS(0.7)&permalink=yes" target="_blank" rel="noopener">Géoportail ↗</a>
+      <a href="https://sofia-briefing.aviation-civile.gouv.fr/" target="_blank" rel="noopener">SOFIA (NOTAM) ↗</a>
+      <a href="https://www.windy.com/{{ m.latitude|stringformat:'f' }}/{{ m.longitude|stringformat:'f' }}?{{ m.latitude|stringformat:'f' }},{{ m.longitude|stringformat:'f' }},13" target="_blank" rel="noopener">Météo (Windy) ↗</a>
+      <a href="https://www.uavforecast.com/" target="_blank" rel="noopener">UAV Forecast ↗</a>
+      <a href="https://alphatango.aviation-civile.gouv.fr/" target="_blank" rel="noopener">AlphaTango ↗</a>
+    </p>
+    {% endif %}
+  </section>
+  <section class="card">
+    {% if m.latitude %}<div class="missionmap" data-lat="{{ m.latitude|stringformat:'f' }}" data-lon="{{ m.longitude|stringformat:'f' }}" data-radius="{{ m.radius_m }}"></div>
+    {% else %}<p class="muted">Pas encore de position. <a href="{% url 'missions:mission_edit' m.pk %}">Placer la zone sur la carte</a></p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Démarches et autorisations <span class="small muted">{{ done }} / {{ total }} faites</span></h2>
+  <div class="bar {% if done == total %}{% else %}warning{% endif %}"><i style="width: {% widthratio done total|default:1 100 %}%"></i></div>
+  <div class="tablewrap"><table class="tasks">
+    <tbody>{% for t in tasks %}{% include "missions/_task_row.html" %}{% endfor %}</tbody>
+  </table></div>
+  <form method="post" action="{% url 'missions:task_add' m.pk %}" class="filters">
+    {% csrf_token %}<input type="text" name="label" placeholder="Ajouter une démarche (ex. arrêté de circulation, accord SNCF…)" style="flex:1"><button class="btn small">Ajouter</button>
+  </form>
+  <p class="muted small">Rappels générés selon la situation du site. Ils ne remplacent pas la vérification des textes en vigueur (arrêté « espace » du 3/12/2020, règlement UE 2019/947, AIP, arrêtés locaux).</p>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Vérifications automatiques</h2>
+    <ul class="checks">{% for ok, label in checks %}<li class="{% if ok %}ok{% elif ok is None %}unknown{% else %}ko{% endif %}">{{ label }}</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2>Checklist pré-vol (terrain)
+      <form method="post" action="{% url 'missions:preflight_reset' m.pk %}" style="display:inline">{% csrf_token %}<button class="link small">remettre à zéro</button></form></h2>
+    <ul class="preflight">{% for p in preflight %}{% include "missions/_preflight_item.html" %}{% endfor %}</ul>
+  </section>
+</div>
+
+{% if m.risk_ground or m.risk_air or m.mitigations %}
+<section class="card">
+  <h2>Analyse de risques</h2>
+  <dl><dt>Au sol</dt><dd>{{ m.risk_ground|linebreaksbr|default:"—" }}</dd>
+    <dt>Aériens</dt><dd>{{ m.risk_air|linebreaksbr|default:"—" }}</dd>
+    <dt>Atténuations</dt><dd>{{ m.mitigations|linebreaksbr|default:"—" }}</dd></dl>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Vols de la mission</h2>
+  <table><tbody>
+    {% for f in flights %}<tr><td><a href="{% url 'ops:flight_edit' f.pk %}">{{ f.date|date:"d/m/Y H:i" }}</a></td><td>{{ f.aircraft }}</td><td>{{ f.duration_min }} min</td><td>{% if f.incident %}⚠ incident{% endif %}</td></tr>
+    {% empty %}<tr><td class="muted">Aucun vol enregistré pour cette mission.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

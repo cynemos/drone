@@ -35,6 +35,9 @@ class Flight(models.Model):
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     category = models.CharField("catégorie / scénario", max_length=10, choices=Category.choices, default=Category.OPEN_A3)
     purpose = models.CharField("nature", max_length=10, choices=Purpose.choices, default=Purpose.MISSION)
+    mission = models.ForeignKey(
+        "missions.Mission", related_name="flights", on_delete=models.SET_NULL, null=True, blank=True, verbose_name="mission"
+    )
     client = models.CharField("client / mission", max_length=200, blank=True)
     max_height_m = models.PositiveIntegerField("hauteur max (m)", null=True, blank=True)
     incident = models.BooleanField("incident / crash", default=False)

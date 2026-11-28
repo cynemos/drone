@@ -9,7 +9,7 @@ from .models import Flight, MaintenancePlan, MaintenanceRecord
 app_name = "ops"
 
 FLIGHT_FIELDS = ["date", "aircraft", "batteries", "duration_min", "location", "latitude", "longitude", "category",
-                 "purpose", "client", "max_height_m", "incident", "log_file", "notes"]
+                 "purpose", "mission", "client", "max_height_m", "incident", "log_file", "notes"]
 
 
 class FlightForm(forms.ModelForm):

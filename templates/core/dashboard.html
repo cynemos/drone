@@ -29,6 +29,17 @@
 </div>
 
 <section class="card">
+  <h2>Missions à venir <a class="small" href="{% url 'missions:mission_create' %}">+ mission</a></h2>
+  <ul class="fleet">
+    {% for m in missions %}{% with p=m.progress %}
+    <li><a href="{{ m.get_absolute_url }}">{{ m.reference }} · {{ m.title }}</a>
+      <span class="muted">{{ m.start_date|date:"d/m" }} · {{ m.commune|default:m.client }} · démarches {{ p.0 }}/{{ p.1 }}</span>
+      <span class="pill m-{{ m.status }}">{{ m.get_status_display }}</span></li>
+    {% endwith %}{% empty %}<li class="muted">Aucune mission planifiée.</li>{% endfor %}
+  </ul>
+</section>
+
+<section class="card">
   <h2>Derniers vols <a class="small" href="{% url 'ops:flight_list' %}">tout voir</a></h2>
   <div class="tablewrap"><table>
     <thead><tr><th>Date</th><th>Aéronef</th><th>Durée</th><th>Lieu</th><th>Catégorie</th><th>Nature</th></tr></thead>

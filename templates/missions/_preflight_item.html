@@ -1,0 +1,6 @@
+<li id="pf-{{ p.pk }}" class="{% if p.checked %}checked{% endif %}">
+  <button type="button" class="pfbox" hx-post="{% url 'missions:preflight_toggle' p.pk %}" hx-target="#pf-{{ p.pk }}" hx-swap="outerHTML"
+          hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% if p.checked %}✓{% endif %}</button>
+  <span>{{ p.label }}</span>
+  {% if p.checked_at %}<small class="muted">{{ p.checked_at|date:"H:i" }}</small>{% endif %}
+</li>

@@ -47,6 +47,11 @@ class Aircraft(models.Model):
         "minutes de vol antérieures", default=0, help_text="Heures volées avant l'utilisation de CYNEPROD"
     )
     initial_flights = models.PositiveIntegerField("vols antérieurs", default=0)
+    alphatango_registered_on = models.DateField("enregistré AlphaTango le", null=True, blank=True)
+    alphatango_expires_on = models.DateField("enregistrement valable jusqu'au", null=True, blank=True)
+    alphatango_status = models.CharField("statut AlphaTango", max_length=100, blank=True)
+    alphatango_data = models.JSONField("données AlphaTango (dernier import)", default=dict, blank=True, editable=False)
+    alphatango_synced_at = models.DateTimeField("dernier import AlphaTango", null=True, blank=True, editable=False)
     photo = models.ImageField(upload_to="aircraft/", blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -30,6 +30,34 @@ class ExpiringMixin(models.Model):
         return "ok"
 
 
+class OperatorProfile(models.Model):
+    """Single row: the operator / pilot identity used in mission files."""
+
+    trade_name = models.CharField("nom commercial", max_length=150, default="CYNEPROD")
+    legal_name = models.CharField("nom / raison sociale", max_length=150, blank=True)
+    pilot_name = models.CharField("télépilote", max_length=150, blank=True)
+    siret = models.CharField("SIRET", max_length=20, blank=True)
+    operator_number = models.CharField("n° d'exploitant UAS (FRA…)", max_length=50, blank=True)
+    address = models.TextField("adresse", blank=True)
+    phone = models.CharField("téléphone", max_length=30, blank=True)
+    email = models.EmailField("e-mail", blank=True)
+    website = models.URLField("site web", blank=True)
+
+    class Meta:
+        verbose_name = "profil exploitant"
+
+    def __str__(self):
+        return self.trade_name
+
+    def get_absolute_url(self):
+        return reverse("compliance:profile")
+
+    @classmethod
+    def get(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
 class Certificate(ExpiringMixin):
     class Kind(models.TextChoices):
         A1A3 = "A1A3", "Formation en ligne A1/A3 (catégorie Ouverte)"

@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "fleet",
     "ops",
     "compliance",
+    "missions",
 ]
 
 MIDDLEWARE = [

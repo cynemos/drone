@@ -1,0 +1,14 @@
+<tr id="task-{{ t.pk }}" class="task {{ t.status }}">
+  <td><b>{{ t.label }}</b>{% if t.help %}<br><small class="muted">{{ t.help }}</small>{% endif %}
+    {% if t.file %}<br><a class="small" href="{{ t.file.url }}" hx-boost="false" target="_blank">📎 justificatif</a>{% endif %}</td>
+  <td colspan="3">
+    <form hx-post="{% url 'missions:task_update' t.pk %}" hx-target="#task-{{ t.pk }}" hx-swap="outerHTML"
+          hx-encoding="multipart/form-data" hx-trigger="change" class="taskform">
+      {% csrf_token %}
+      <select name="status">{% for v, l in task_statuses %}<option value="{{ v }}" {% if v == t.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <input type="date" name="due_date" value="{{ t.due_date|date:'Y-m-d' }}" title="À faire avant le">
+      <input type="text" name="reference" value="{{ t.reference }}" placeholder="n° / référence">
+      <input type="file" name="file" title="Justificatif">
+    </form>
+  </td>
+</tr>

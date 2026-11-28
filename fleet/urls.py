@@ -1,12 +1,15 @@
+import base64
 import difflib
 
 from django import forms
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path
 
 from core.crud import Crud, formfield_callback
 from ops.models import Flight
 
+from . import alphatango
 from .models import Aircraft, Battery, Component, Equipment, FirmwareRecord
 
 app_name = "fleet"
@@ -23,7 +26,8 @@ class FirmwareForm(forms.ModelForm):
 aircraft_crud = Crud(
     Aircraft, "aircraft",
     fields=["name", "kind", "manufacturer", "model", "serial_number", "class_mark", "mtow_g", "registration_number",
-            "remote_id", "electronic_signal", "status", "purchase_date", "purchase_price",
+            "remote_id", "electronic_signal", "alphatango_registered_on", "alphatango_expires_on", "alphatango_status",
+            "status", "purchase_date", "purchase_price",
             "initial_flight_minutes", "initial_flights", "photo", "notes"],
     columns=[("Nom", "name"), ("Type", "kind"), ("Modèle", "model"), ("Classe", "class_mark"),
              ("Masse (g)", "mtow_g"), ("Heures", "total_hours_display"), ("Vols", "total_flights"), ("Statut", "status")],
@@ -89,7 +93,30 @@ def firmware_detail(request, pk):
     return render(request, "fleet/firmware_detail.html", {"fw": fw, "prev": prev, "diff": diff, "history": history})
 
 
+def alphatango_import(request):
+    """Two steps: upload + preview (nothing saved), then confirm (CSV kept in session meanwhile)."""
+    result = None
+    if request.method == "POST" and request.POST.get("confirm"):
+        raw = base64.b64decode(request.session.pop("alphatango_csv", "") or b"")
+        if not raw:
+            messages.error(request, "Session expirée : recharge le fichier.")
+            return redirect("fleet:alphatango_import")
+        created, updated = alphatango.apply(raw, create_missing=bool(request.POST.get("create_missing")))
+        messages.success(request, f"Import AlphaTango : {created} créé(s), {updated} mis à jour.")
+        return redirect("fleet:aircraft_list")
+    if request.method == "POST" and request.FILES.get("csv"):
+        raw = request.FILES["csv"].read(2_000_000)
+        result = alphatango.preview(raw)
+        if not result["items"]:
+            messages.error(request, "Aucune ligne lisible dans ce fichier.")
+            result = None
+        else:
+            request.session["alphatango_csv"] = base64.b64encode(raw).decode()
+    return render(request, "fleet/alphatango_import.html", {"result": result})
+
+
 urlpatterns = [
+    path("alphatango/", alphatango_import, name="alphatango_import"),
     path("aircraft/<int:pk>/", aircraft_detail, name="aircraft_detail"),
     path("firmware/<int:pk>/", firmware_detail, name="firmware_detail"),
     *aircraft_crud.urls(app_name),

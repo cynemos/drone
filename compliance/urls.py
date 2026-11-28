@@ -1,6 +1,11 @@
-from core.crud import Crud
+from django.contrib import messages
+from django.forms import modelform_factory
+from django.shortcuts import redirect, render
+from django.urls import path
 
-from .models import Certificate, Document
+from core.crud import Crud, formfield_callback
+
+from .models import Certificate, Document, OperatorProfile
 
 app_name = "compliance"
 
@@ -19,4 +24,19 @@ document_crud = Crud(
     title="Documents & conformité", search=["title", "reference", "notes"], filters=["category"],
 )
 
-urlpatterns = [*certificate_crud.urls(app_name), *document_crud.urls(app_name)]
+ProfileForm = modelform_factory(OperatorProfile, exclude=[], formfield_callback=formfield_callback)
+
+
+def profile(request):
+    obj = OperatorProfile.get()
+    form = ProfileForm(request.POST or None, instance=obj)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Profil exploitant enregistré.")
+        return redirect("compliance:profile")
+    return render(request, "core/crud_form.html", {
+        "form": form, "object": obj, "title": "Profil exploitant", "verbose": "profil exploitant", "list_url": "/",
+    })
+
+
+urlpatterns = [path("profil/", profile, name="profile"), *certificate_crud.urls(app_name), *document_crud.urls(app_name)]

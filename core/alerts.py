@@ -2,9 +2,11 @@
 
 from django.conf import settings
 from django.urls import reverse
+from django.utils import timezone
 
 from compliance.models import Certificate, Document
 from fleet.models import Aircraft, Battery
+from missions.models import MissionTask
 from ops.models import MaintenancePlan
 
 
@@ -41,6 +43,15 @@ def collect_alerts():
         alerts.append({"level": "danger" if ac.status == Aircraft.Status.GROUNDED else "warning",
                        "category": "Parc", "message": f"{ac} : {ac.get_status_display().lower()}",
                        "url": ac.get_absolute_url()})
+    for ac in active.exclude(alphatango_expires_on=None):
+        d = (ac.alphatango_expires_on - timezone.localdate()).days
+        url = ac.get_absolute_url()
+        if d < 0:
+            alerts.append({"level": "danger", "category": "AlphaTango", "message": f"{ac} : enregistrement expiré depuis {-d} j", "url": url})
+        elif d <= settings.ALERT_DAYS_BEFORE_EXPIRY:
+            alerts.append({"level": "warning", "category": "AlphaTango",
+                           "message": f"{ac} : enregistrement à renouveler dans {d} j ({ac.alphatango_expires_on:%d/%m/%Y})", "url": url})
+
     for ac in active.filter(mtow_g__gte=800):
         if not ac.registration_number:
             alerts.append({"level": "warning", "category": "Parc", "message": f"{ac} : ≥ 800 g sans n° d'enregistrement AlphaTango",
@@ -56,6 +67,21 @@ def collect_alerts():
         if b.cycles >= settings.BATTERY_CYCLE_WARNING:
             alerts.append({"level": "warning", "category": "Batteries", "message": f"Batterie {b.label} : {b.cycles} cycles",
                            "url": reverse("fleet:battery_edit", args=[b.pk])})
+
+    today = timezone.localdate()
+    open_tasks = (MissionTask.objects
+                  .filter(mission__status__in=["draft", "preparing", "ready"], mission__start_date__gte=today,
+                          status__in=["todo", "requested"])
+                  .exclude(due_date=None).select_related("mission"))
+    for t in open_tasks:
+        d = (t.due_date - today).days
+        url = t.mission.get_absolute_url()
+        if d < 0:
+            alerts.append({"level": "danger", "category": "Mission",
+                           "message": f"{t.mission.reference} : « {t.label} » en retard de {-d} j", "url": url})
+        elif d <= 7:
+            alerts.append({"level": "warning", "category": "Mission",
+                           "message": f"{t.mission.reference} : « {t.label} » avant le {t.due_date:%d/%m}", "url": url})
 
     alerts.sort(key=lambda a: (a["level"] != "danger", a["category"]))
     return alerts

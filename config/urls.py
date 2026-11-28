@@ -14,6 +14,7 @@ urlpatterns = [
     path("parc/", include("fleet.urls")),
     path("ops/", include("ops.urls")),
     path("conformite/", include("compliance.urls")),
+    path("missions/", include("missions.urls")),
     path("connexion/", auth_views.LoginView.as_view(), name="login"),
     path("deconnexion/", auth_views.LogoutView.as_view(), name="logout"),
     path("admin/", admin.site.urls),

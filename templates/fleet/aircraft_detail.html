@@ -19,11 +19,18 @@
       <dt>N° de série</dt><dd>{{ ac.serial_number|default:"—" }}</dd>
       <dt>Classe</dt><dd>{{ ac.get_class_mark_display|default:"—" }}</dd>
       <dt>MTOW</dt><dd>{% if ac.mtow_g %}{{ ac.mtow_g }} g{% else %}—{% endif %}</dd>
-      <dt>AlphaTango</dt><dd>{{ ac.registration_number|default:"—" }}</dd>
+      <dt>AlphaTango</dt><dd>{{ ac.registration_number|default:"—" }}
+        {% if ac.alphatango_status %}· {{ ac.alphatango_status }}{% endif %}
+        {% if ac.alphatango_expires_on %}<br><small>valable jusqu'au {{ ac.alphatango_expires_on|date:"d/m/Y" }}</small>{% endif %}</dd>
       <dt>Remote ID</dt><dd>{{ ac.remote_id|default:"—" }} {% if ac.electronic_signal %}✓{% endif %}</dd>
       <dt>Compteurs</dt><dd><b>{{ ac.total_hours_display }}</b> · {{ ac.total_flights }} vols</dd>
     </dl>
     {% if ac.notes %}<p class="notes">{{ ac.notes|linebreaksbr }}</p>{% endif %}
+    {% if ac.alphatango_data %}
+    <details class="notes"><summary>Données AlphaTango (import du {{ ac.alphatango_synced_at|date:"d/m/Y H:i" }})</summary>
+      <dl>{% for k, v in ac.alphatango_data.items %}<dt>{{ k }}</dt><dd>{{ v|default:"—" }}</dd>{% endfor %}</dl>
+    </details>
+    {% endif %}
   </section>
 
   <section class="card">
