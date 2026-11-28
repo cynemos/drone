@@ -46,7 +46,7 @@
   <div>
     <section class="card"><div class="section-title">Lignes</div>{% include "billing/_lines_view.html" with piece=object %}
       {% if object.notes %}<p class="notes">{{ object.notes|linebreaksbr }}</p>{% endif %}
-      {% if object.clauses.exists %}<p class="small muted">Clauses : {{ object.clauses.all|join:", " }}</p>{% endif %}
+      {% if object.clauses.exists %}<p class="small muted">Clauses : {{ object.clauses.all|join:", " }}</p>{% else %}<p class="small" style="color:var(--warn)">Aucune clause de contrat sur ce devis : <a href="{% url 'billing:quote_edit' object.pk %}">en ajouter</a>.</p>{% endif %}
       {% for inv in object.invoices.all %}<p><a href="{{ inv.get_absolute_url }}">{% icon "file" 14 %} {{ inv.label }} {{ inv }}</a></p>{% endfor %}
       <form method="post" action="{% url 'billing:quote_delete' object.pk %}" onsubmit="return confirm('Supprimer ce devis ?')">{% csrf_token %}
         <button class="btn danger small">{% icon "trash" 14 %} Supprimer</button></form>

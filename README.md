@@ -7,15 +7,26 @@ au ciné) : drones DJI stabilisés, FPV et FPV « DIY ». En ligne sur https://d
 
 « Moteur ! » : l'ordre de tournage au cinéma… et ce qui fait tourner les hélices.
 
-Version actuelle : voir le fichier `VERSION` (affichée en bas de la barre latérale et sur la page de connexion).
+Version actuelle : **5.0.1** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
+
+En bref, l'appli couvre toute l'activité :
+
+- **Vol** : flotte (DJI, FPV, DIY), batteries, firmwares, maintenance, carnet de vol avec import des logs, récence
+  pilote, événements de sécurité, météo de mission, mode hors ligne sur le terrain.
+- **Réglementation** : certificats, documents, liaison AlphaTango, missions et démarches (préfecture, CTR, STS),
+  lecture automatique des PDF officiels (DGAC, URSSAF, Guichet unique), alertes d'échéance.
+- **Business** : clients et prospects, catalogue, devis acceptés en ligne avec clauses de contrat, acomptes,
+  factures Factur-X, relances, compta micro-entreprise, échéancier fiscal, dépenses et rentabilité.
+- **Production vidéo** : livrables par mission validés en ligne par le client, temps de post-production facturable.
 Le nom et le slogan se changent avec `APP_NAME` et `APP_TAGLINE` dans `.env`.
 
-## Interface (v3)
+## Interface
 
-Thème « cockpit » sombre : barre latérale par domaines (Pilotage, Business, Flotte, Atelier, Conformité), horloges locale / UTC,
+Thème « cockpit » sombre : barre latérale par domaines (Pilotage, Business, Flotte, Atelier, Conformité) ; le groupe
+Business regroupe production vidéo, devis, factures, compta, clients, catalogue, dépenses et rentabilité. Horloges locale / UTC,
 tableau de bord avec radar, cartes d'aéronefs avec photo de couverture, formulaires en sections, zones de dépôt de
 fichiers (glisser-déposer), visionneuse PDF intégrée dans les fiches Documents et Certificats. Utilisable au téléphone
-(menu latéral repliable).
+(menu latéral repliable), installable comme une appli (PWA).
 
 ## Fonctionnalités
 
@@ -174,7 +185,8 @@ L'émission est bloquée si le SIRET manque dans le profil exploitant ou si une 
 
 ### Profil exploitant
 
-Nom commercial, raison sociale, télépilote, SIRET, n° d'exploitant UAS, coordonnées. Ces informations sont reprises dans les dossiers de mission (et plus tard sur les factures).
+Nom commercial, raison sociale, télépilote, SIRET, n° d'exploitant UAS, coordonnées. Ces informations sont reprises dans les dossiers de mission, les devis et les factures (vendeur du Factur-X).
+Une facture ne peut pas être émise sans SIRET, ni si l'activité est déclarée cessée.
 
 ## Feuille de route
 
@@ -227,6 +239,27 @@ Les échecs et un bilan du lundi partent sur le canal ntfy de `~/.config/lambret
 
 `./backup.sh` est une alternative simple pour un autre serveur (dossier local `backups/`, 30 jours).
 
+### E-mails aux clients
+
+Les devis, factures, relances et liens de livraison partent par SMTP. Sans réglage, l'appli n'envoie rien
+(les messages sont seulement écrits dans les logs du conteneur). Dans `.env` :
+
+```sh
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.example.org
+EMAIL_PORT=587                        # TLS par défaut (EMAIL_USE_TLS=1)
+EMAIL_HOST_USER=...
+EMAIL_HOST_PASSWORD=...
+DEFAULT_FROM_EMAIL=cyneprod@cyneprod.org
+SITE_URL=https://drone.cyneprod.org   # adresse des liens publics (devis, livraisons)
+```
+
+Puis `docker compose up -d`. Les relances automatiques s'activent dans *Compta micro → Paramètres*.
+
 ### Alertes
 
 `NTFY_URL=https://ntfy.sh/<canal>` dans `.env` active le récapitulatif quotidien envoyé par le conteneur `scheduler` à `ALERT_HOUR` (7 h par défaut).
+
+Le récapitulatif reprend aussi les alertes business et production : factures en retard, devis à relancer, prochaines
+actions clients, seuils de TVA et plafond micro, échéances URSSAF / CFE / impôts, livrables en retard, récence pilote
+et événements de sécurité à déclarer sous 72 h. Le même job envoie chaque matin les relances automatiques d'impayés.

@@ -44,7 +44,8 @@
   {% if form.clauses %}
   <section class="card">
     <div class="section-title">Conditions particulières imprimées sur le devis</div>
-    <div class="fields">{% with field=form.clauses %}{% include "core/_field.html" %}{% endwith %}</div>
+    <div class="clause-picks">{% for cb in form.clauses %}<label class="field check">{{ cb.tag }} <span>{{ cb.choice_label }}</span></label>{% endfor %}</div>
+    {{ form.clauses.errors }}
     <p class="small"><a href="{% url 'billing:clause_list' %}">Gérer les clauses</a> · modèles à adapter, à faire valider par un juriste au besoin.</p>
   </section>
   {% endif %}

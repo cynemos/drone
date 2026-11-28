@@ -45,6 +45,7 @@ class QuoteForm(forms.ModelForm):
         model = Quote
         fields = ["client", "subject", "mission", "date", "valid_until", "status", "deposit_pct", "clauses", "notes"]
         formfield_callback = formfield_callback
+        widgets = {"clauses": forms.CheckboxSelectMultiple}
 
 
 class InvoiceForm(forms.ModelForm):

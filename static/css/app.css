@@ -409,3 +409,8 @@ li.queued, tr.queued { outline: 1px dashed var(--warn); }
 .kanban .item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .65rem; margin-bottom: .5rem; }
 .kanban .item.late { border-color: rgba(248,113,113,.5); }
 .chrono { color: var(--warn); }
+
+.clause-picks { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.clause-picks .field.check { cursor: pointer; }
+.clauses h3 { font-size: .95rem; margin: .9rem 0 .25rem; }
+.clauses p { font-size: .85rem; color: var(--muted); margin: 0; }
