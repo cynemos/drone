@@ -7,7 +7,7 @@ au ciné) : drones DJI stabilisés, FPV et FPV « DIY ». En ligne sur https://d
 
 « Moteur ! » : l'ordre de tournage au cinéma… et ce qui fait tourner les hélices.
 
-Version actuelle : **5.4.0** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
+Version actuelle : **5.5.0** (fichier `VERSION`, affichée en bas de la barre latérale et sur la page de connexion).
 
 En bref, l'appli couvre toute l'activité :
 
@@ -26,7 +26,8 @@ Thème « cockpit » sombre : barre latérale par domaines (Pilotage, Business, 
 Business regroupe production vidéo, devis, factures, compta, clients, catalogue, dépenses et rentabilité. Horloges locale / UTC,
 tableau de bord avec radar, cartes d'aéronefs avec photo de couverture uniformisée (format 16:10 sur fond noir : fond clair d'une photo studio détouré automatiquement, photo de scène fondue vers le noir), formulaires en sections, zones de dépôt de
 fichiers (glisser-déposer), visionneuse PDF intégrée dans les fiches Documents et Certificats. Utilisable au téléphone
-(menu latéral repliable), installable comme une appli (PWA).
+(menu latéral repliable) et **installable sur le téléphone** comme une appli (PWA, icône CYNEPROD, plein écran) :
+Android via « Installer l'appli » en bas du menu, iPhone via Partager → « Sur l'écran d'accueil ».
 
 ## Fonctionnalités
 

@@ -1,8 +1,26 @@
 {
-  "name": "CYNEPROD",
+  "id": "/",
+  "name": "CYNEPROD · Moteur !",
   "short_name": "CYNEPROD",
+  "description": "Exploitation drone CYNEPROD : flotte, vols, missions, conformité, devis, factures et production vidéo.",
+  "lang": "fr",
+  "dir": "ltr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a"
+  "orientation": "any",
+  "background_color": "#060a13",
+  "theme_color": "#060a13",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Nouveau vol", "url": "/ops/flight/ajouter/", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Missions", "url": "/missions/", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Importer des logs", "url": "/ops/logs/importer/", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]}
+  ]
 }

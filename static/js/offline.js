@@ -97,10 +97,29 @@
     el.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   }), 1000);
 
+  // "Installer l'appli": Android / desktop Chrome offer a native prompt; iOS needs Share > Add to Home Screen.
+  let installEvent = null;
+  const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const showInstall = () => document.querySelectorAll(".install-app").forEach((el) => { el.hidden = standalone() || !(installEvent || ios); });
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; showInstall(); });
+  window.addEventListener("appinstalled", () => { installEvent = null; showInstall(); toast("Appli installée sur l'appareil.", "success"); });
+  document.addEventListener("click", async (evt) => {
+    const link = evt.target.closest(".install-app");
+    if (!link || !installEvent) return;  // iOS: the link opens the help section with the steps
+    evt.preventDefault();
+    installEvent.prompt();
+    await installEvent.userChoice;
+    installEvent = null;
+    showInstall();
+  });
+  document.addEventListener("htmx:afterSettle", showInstall);
+
   window.addEventListener("online", flush);
   window.addEventListener("offline", badge);
   document.addEventListener("DOMContentLoaded", () => {
     flush();
+    showInstall();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
 })();

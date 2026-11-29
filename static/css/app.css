@@ -428,3 +428,5 @@ li.queued, tr.queued { outline: 1px dashed var(--warn); }
 .faq dd { margin: .2rem 0 0; color: var(--muted); }
 .presets { flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
 @media (max-width: 700px) { .help-toc ol { columns: 1; } }
+
+.install-app[hidden] { display: none !important; }
