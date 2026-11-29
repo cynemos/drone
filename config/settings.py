@@ -103,6 +103,8 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage" if DEBUG or "test" in sys.argv
                     else "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+# PWA manifest: browsers expect this type (whitenoise would send application/octet-stream)
+WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
